@@ -99,6 +99,7 @@ ol.seq li.bad .h{color:var(--acc)}
 @media(max-width:900px){.plan{grid-template-columns:minmax(0,1fr)}.stepc{top:0;z-index:2}}
 @media print{header,.main,.stepc,.acts,#annahmen,#sortsec{display:none}.plan{display:block}#plt tr.cur{background:none}body{background:#fff;color:#000}}
 #ct tr.done td{color:var(--mut);text-decoration:line-through}
+.must{font-size:12px;background:var(--acc);color:#1b0d05;border-radius:4px;padding:1px 5px;vertical-align:1px}
 .toast{min-height:1.4em;font-size:14px;color:var(--mut)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.main .side{order:2}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fig{min-height:330px}table{font-size:13px}th,td{padding:6px 4px}}
@@ -184,9 +185,9 @@ ol.seq li.bad .h{color:var(--acc)}
 <section class="band" style="padding-top:0" id="sortsec"><div class="wrap grid2">
 <div>
 <h2>Sortiment</h2>
-<div class="scroll"><table id="pt"><thead><tr><th></th><th>Bezeichnung</th><th class="n">Dicke mm</th><th class="n">Breite mm</th><th></th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="add">Sortiment hinzufügen</button></div>
-<p class="note">Breite 0 = Brett mit freier Breite (besäumt auf volle 10 mm, zwischen Mindest- und Höchstbreite). Der Rechner sucht die Kombination mit der meisten Schnittholzmenge (höchste Ausbeute). Bei gleicher Menge nimmt er die mit weniger Stücken. Die Maße sind Beispiele.</p>
+<div class="scroll"><table id="pt"><thead><tr><th></th><th>Bezeichnung</th><th class="n">Dicke mm</th><th class="n">Breite mm</th><th class="n">Muss Stk</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="add">Eigenes Maß hinzufügen</button></div>
+<p class="note">„Muss Stk“ = so viele Stück brauchst du auf jeden Fall (bei mehreren Stämmen insgesamt). Der Rechner plant sie fest ein und optimiert den Rest nach Ausbeute. Breite 0 = Brett mit freier Breite (besäumt auf volle 10 mm, zwischen Mindest- und Höchstbreite). Der Rechner sucht die Kombination mit der meisten Schnittholzmenge (höchste Ausbeute). Bei gleicher Menge nimmt er die mit weniger Stücken. Die Maße sind Beispiele.</p>
 </div>
 <div>
 <h2>Schnittliste</h2>
@@ -232,11 +233,11 @@ function readIn(){IDS.forEach(k=>{const v=$(k).value;S[k]=TXT.includes(k)?v:(par
 function save(){try{localStorage.setItem('saege2',JSON.stringify(S))}catch(e){}}
 
 function renderProds(){
- $('pt').tBodies[0].innerHTML=S.prods.map((p,i)=>`<tr><td><span class="sw" style="background:${COLS[i%COLS.length]}"></span></td><td><input id="pn${i}" value="${esc(p.n)}" aria-label="Bezeichnung"></td><td class="n"><input id="pd${i}" type="number" value="${p.t}" aria-label="Dicke" style="width:5em"></td><td class="n"><input id="pw${i}" type="number" value="${p.w}" aria-label="Breite" style="width:5em"></td><td><button data-del="${i}" aria-label="Entfernen">✕</button></td></tr>`).join('');
+ $('pt').tBodies[0].innerHTML=S.prods.map((p,i)=>`<tr><td><span class="sw" style="background:${COLS[i%COLS.length]}"></span></td><td><input id="pn${i}" value="${esc(p.n)}" aria-label="Bezeichnung"></td><td class="n"><input id="pd${i}" type="number" value="${p.t}" aria-label="Dicke" style="width:5em"></td><td class="n"><input id="pw${i}" type="number" value="${p.w}" aria-label="Breite" style="width:5em"></td><td class="n"><input id="pm${i}" type="number" min="0" step="1" value="${p.m||0}" aria-label="Muss-Stückzahl" style="width:4.5em"></td><td><button data-del="${i}" aria-label="Entfernen">✕</button></td></tr>`).join('');
 }
-$('pt').addEventListener('input',e=>{const m=e.target.id.match(/^p([ndw])(\d+)$/);if(!m)return;const p=S.prods[+m[2]];const v=e.target.value;if(m[1]==='n')p.n=v;else p[{d:'t',w:'w'}[m[1]]]=Math.max(0,parseFloat(v)||0);save();schedule()});
+$('pt').addEventListener('input',e=>{const m=e.target.id.match(/^p([ndwm])(\d+)$/);if(!m)return;const p=S.prods[+m[2]];const v=e.target.value;if(m[1]==='n')p.n=v;else p[{d:'t',w:'w',m:'m'}[m[1]]]=Math.max(0,Math.round((parseFloat(v)||0)*10)/10);save();schedule()});
 $('pt').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.prods.splice(+d,1);save();renderProds();run()});
-$('add').onclick=()=>{S.prods.push({n:'Brett',t:30,w:120});save();renderProds();run()};
+$('add').onclick=()=>{S.prods.push({n:'Eigenes Maß',t:30,w:120,m:1});save();renderProds();run()};
 $('reset').onclick=()=>{const keep=S.prods;S=JSON.parse(JSON.stringify(DEF));S.prods=keep;save();fill();run()};
 $('calc').onclick=()=>{readIn();run()};
 IDS.forEach(k=>$(k).addEventListener('change',()=>{
@@ -246,43 +247,61 @@ IDS.forEach(k=>$(k).addEventListener('change',()=>{
 let tm;function schedule(){clearTimeout(tm);tm=setTimeout(run,350)}
 
 /* ---- Rechenkern ---- */
-function compute(){
+function compute(opt){
+ opt=opt||{};const caps=opt.caps||[];
  const rect=S.mat==='rect',k=S.kerf,uT=S.uebt,uW=S.uebw,L=S.len,wane=rect?0:S.wane/100;
  const r=rect?0:S.dz*5-S.bark,RH=S.rh,RB=S.rb;
  const prods=S.prods.map((p,i)=>({...p,i,tc:p.t+uT,wc:p.w>0?p.w+uW:0})).filter(p=>p.t>0&&p.w>=0);
  if((rect?(RH<5||RB<5):r<=20)||!prods.length)return null;
+ // Muss-Maße: Zustand = Stückzahl je Muss-Maß, gedeckelt auf die Sollmenge
+ const MI=[];caps.forEach((c,i)=>{if(c>0&&prods.some(p=>p.i===i))MI.push(i)});
+ const cap=MI.map(i=>caps[i]),mul=[];let NS=1;cap.forEach((c,q)=>{mul[q]=NS;NS*=c+1});
+ const dec=[];for(let s=0;s<NS;s++)dec.push(cap.map((c,q)=>Math.floor(s/mul[q])%(c+1)));
+ const midx=i=>MI.indexOf(i),must=MI.length>0;
  const maxW=Math.ceil(rect?Math.max(RH,RB):2*r);
- const val=(p,w)=>p.t*w*L/1e6-1e-7; // Volumen; kleiner Abzug je Stück: bei gleicher Menge weniger Stücke
+ const vol=(p,w)=>p.t*w*L/1e6, BP=10, BB=100; // BP: Vorrang beim Besäumen, BB: Bonus je Muss-Teil bis zur Sollmenge
+ const mkTab=(it,boost)=>{ // Breitenpackung je Dicke (Besäumen); boost = Index des bevorzugten Muss-Maßes oder -1
+  const N=maxW+1,g=new Float64Array(N),c=new Int16Array(N).fill(-1),fw=new Int32Array(N),vv=new Float64Array(N),np=new Int16Array(N),m=MI.map(()=>new Int16Array(N));
+  const val=(p,w)=>vol(p,w)-1e-7+(p.i===boost?BP:0);
+  for(let x=1;x<=maxW;x++){g[x]=g[x-1];c[x]=-1;vv[x]=vv[x-1];np[x]=np[x-1];m.forEach(a=>a[x]=a[x-1]);
+   for(let j=0;j<it.length;j++){const p=it[j];let w=p.w;
+    if(p.wc<=0){w=Math.min(Math.floor((x-uW)/10)*10,Math.floor(S.maxw/10)*10);if(w<S.minw)continue}
+    const wc=w+uW;if(wc>x)continue;const rem=Math.floor(x-wc-k),ok=rem>=1;
+    const v=val(p,w)+(ok?g[rem]:0);
+    if(v>g[x]+1e-9){g[x]=v;c[x]=j;fw[x]=w;vv[x]=vol(p,w)+(ok?vv[rem]:0);np[x]=1+(ok?np[rem]:0);const q=midx(p.i);m.forEach((a,qq)=>a[x]=(qq===q?1:0)+(ok?a[rem]:0))}}}
+  const obj=new Float64Array(N);for(let x=0;x<N;x++)obj[x]=vv[x]-1e-7*np[x];
+  const pick=x=>{x=Math.floor(x+1e-6);const out=[];while(x>0){const j=c[x];if(j<0){x--;continue}const p=it[j],w=fw[x];out.push({p,w,wc:w+uW});x=Math.floor(x-w-uW-k)}return out};
+  return{obj,m,pick};};
  const ths=[...new Set(prods.map(p=>p.tc))].sort((a,b)=>b-a);
- const tabs=ths.map(tc=>{ // Breitenpackung je Dicke (Besäumen)
-  const it=prods.filter(p=>p.tc===tc);const g=new Float64Array(maxW+1),c=new Int16Array(maxW+1).fill(-1),fw=new Int32Array(maxW+1);
-  for(let x=1;x<=maxW;x++){g[x]=g[x-1];c[x]=-1;
-   for(let j=0;j<it.length;j++){const p=it[j];
-    if(p.wc>0){if(p.wc<=x){const rem=x-p.wc-k;const v=val(p,p.w)+(rem>=1?g[Math.floor(rem)]:0);if(v>g[x]+1e-9){g[x]=v;c[x]=j}}}
-    else{const wf=Math.min(Math.floor((x-uW)/10)*10,Math.floor(S.maxw/10)*10);if(wf>=S.minw){const rem=x-wf-uW-k;const v=val(p,wf)+(rem>=1?g[Math.floor(rem)]:0);if(v>g[x]+1e-9){g[x]=v;c[x]=j;fw[x]=wf}}}}}
-  const pick=x=>{x=Math.floor(x+1e-6);const out=[];while(x>0){const j=c[x];if(j<0){x--;continue}const p=it[j];if(p.wc>0){out.push({p,w:p.w,wc:p.wc});x=Math.floor(x-p.wc-k)}else{const w=fw[x];out.push({p,w,wc:w+uW});x=Math.floor(x-w-uW-k)}}return out};
-  return {tc,g,pick};});
+ const tabs=ths.map(tc=>{const it=prods.filter(p=>p.tc===tc);const o=[mkTab(it,-1)];MI.forEach(i=>{if(it.some(p=>p.i===i))o.push(mkTab(it,i))});return{tc,o}});
  const circ=(lo,hi,t)=>{const o=Math.max(Math.abs(lo),Math.abs(hi))-wane*t;return o<r?2*Math.sqrt(r*r-o*o):0};
- function slice(a,b,cap,wf){ // Lagen entlang einer Achse, DP in 0,1-mm-Schritten
-  const st=.1,n=Math.floor((b-a)/st+1e-9);if(n<=0)return{v:0,layers:[]};
-  const F=new Float64Array(n+2),C=new Int16Array(n+2).fill(-1);
-  for(let i=n;i>=0;i--){const p=a+i*st;F[i]=F[i+1];C[i]=-1;
-   for(let j=0;j<tabs.length;j++){const t=tabs[j].tc;if(p+t>b+1e-9)continue;const W=Math.min(cap,wf(p,p+t,t));if(W<1)continue;
-    const v0=tabs[j].g[Math.floor(W+1e-6)];if(v0<=0)continue;const ni=i+Math.ceil((t+k)/st-1e-9);const v=v0+(ni<=n?F[ni]:0);if(v>F[i]-1e-9){F[i]=v;C[i]=j}}}
-  const layers=[];let i=0;while(i<=n){const j=C[i];if(j<0){i++;continue}const p=a+i*st,t=tabs[j].tc;const W=Math.min(cap,wf(p,p+t,t));layers.push({p,t,boards:tabs[j].pick(W)});i+=Math.ceil((t+k)/st-1e-9)}
-  return{v:F[0],layers};}
+ const go=(s,mv)=>{let s2=0,gain=0;const d=dec[s];for(let q=0;q<cap.length;q++){const v=Math.min(cap[q],d[q]+mv[q]);gain+=v-d[q];s2+=v*mul[q]}return[s2,gain]};
+ function slice(a,b,capW,wf,mult,term){ // Lagen entlang einer Achse
+  const st=must?.5:.1,n=Math.max(-1,Math.floor((b-a)/st+1e-9));
+  const F=new Float64Array((n+2)*NS),C=new Int16Array((n+2)*NS).fill(-1);
+  for(let s=0;s<NS;s++)F[(n+1)*NS+s]=term?term[s]:0;
+  const lay=(i,j)=>{const p=a+i*st,t=tabs[j].tc;if(p+t>b+1e-9)return null;const W=Math.min(capW,wf(p,p+t,t));if(W<1)return null;return{p,t,W,x:Math.floor(W+1e-6),ni:Math.min(n+1,i+Math.ceil((t+k)/st-1e-9))}};
+  for(let i=n;i>=0;i--){const op=[];
+   for(let j=0;j<tabs.length;j++){const q=lay(i,j);if(!q)continue;tabs[j].o.forEach((T,o)=>{const ov=T.obj[q.x];if(ov>0)op.push({ch:j*8+o,v:ov*mult,mv:T.m.map(a=>a[q.x]*mult),ni:q.ni})})}
+   for(let s=0;s<NS;s++){let bv=F[(i+1)*NS+s],bc=-1;
+    for(const q of op){let s2=s,gain=0;if(must){[s2,gain]=go(s,q.mv)}const v=q.v+BB*gain+F[q.ni*NS+s2];if(v>bv-1e-9){bv=v;bc=q.ch}}
+    F[i*NS+s]=bv;C[i*NS+s]=bc}}
+  const rec=s=>{const layers=[];let i=0;while(i<=n){const ch=C[i*NS+s];if(ch<0){i++;continue}const j=ch>>3,o=ch&7,q=lay(i,j),T=tabs[j].o[o];
+   layers.push({p:q.p,t:q.t,boards:T.pick(q.W)});if(must)s=go(s,T.m.map(a=>a[q.x]*mult))[0];i=q.ni}return{layers,s}};
+  return{F0:F.slice(0,NS),rec};}
+ const one=(a,b,capW,wf)=>{const s=slice(a,b,capW,wf,1,null);return{v:s.F0[0],main:s.rec(0).layers}};
  let A,B,vlog;
  if(rect){
-  const flat=()=>{const s=slice(-RH/2,RH/2,RB,()=>RB);return{type:'flat',v:s.v,main:s.layers,H:RH,Wd:RB}};
-  const turn=()=>{const s=slice(-RB/2,RB/2,RH,()=>RH);return{type:'turn',v:s.v,main:s.layers,H:RB,Wd:RH}};
-  A=flat();B=turn();vlog=RH*RB*L/1e6;
+  A={type:'flat',...one(-RH/2,RH/2,RB,()=>RB),H:RH,Wd:RB};
+  B={type:'turn',...one(-RB/2,RB/2,RH,()=>RH),H:RB,Wd:RH};vlog=RH*RB*L/1e6;
   var best=S.ori==='flat'?A:S.ori==='turn'?B:(B.v>A.v+1e-9?B:A);
  }else{
-  A={type:'live',...(s=>({v:s.v,main:s.layers}))(slice(-r,r,1e9,circ))};
-  const cant=cw=>{const h=cw/2;if(h+k>=r)return null;const m=slice(-r,r,cw,circ),sd=slice(h+k,r,1e9,circ);return{type:'cant',cw,v:m.v+2*sd.v,main:m.layers,side:sd.layers}};
-  B=null;
+  A={type:'live',...one(-r,r,1e9,circ)};
+  const cant=cw=>{const h=cw/2;if(h+k>=r)return null;const m=slice(-r,r,cw,circ,1,null),sd=slice(h+k,r,1e9,circ,2,m.F0);const rs=sd.rec(0);return{type:'cant',cw,v:sd.F0[0],main:m.rec(rs.s).layers,side:rs.layers}};
+  B=null;const tryc=cw=>{const c=cant(cw);if(c&&(!B||c.v>B.v+1e-9))B=c};
   if(S.cantw>0)B=cant(S.cantw+uW);
-  else for(let cw=40;cw<2*r-2*k;cw+=5){const c=cant(cw);if(c&&(!B||c.v>B.v+1e-9))B=c}
+  else if(!must)for(let cw=40;cw<2*r-2*k;cw+=5)tryc(cw);
+  else{for(let cw=40;cw<2*r-2*k;cw+=20)tryc(cw);if(B){const c0=B.cw;for(let cw=c0-15;cw<=c0+15;cw+=5)if(cw!==c0&&cw>=40)tryc(cw)}}
   var best=S.strat==='live'?A:S.strat==='cant'?(B||A):(B&&B.v>A.v+1e-9?B:A);
   const dm=(S.dz+S.df)/2*10-2*S.bark;vlog=Math.PI/4*dm*dm*L/1e6;
  }
@@ -315,8 +334,17 @@ function buildSeq(){
  out.forEach(x=>{if(x.c!=null){x.bed=x.c+x.base;x.bad=x.bed<S.hmin-.01||x.bed>S.hmax+.01}});
  return out;
 }
+/* Muss-Maße: Sollmenge je Maß wird im Schnittbild fest eingeplant, der Rest nach Ausbeute */
+function solve(){
+ const n=Math.max(1,Math.round(S.cnt));const req=S.prods.map(p=>Math.ceil((p.m||0)/n));
+ const caps=req.slice();const ns=()=>caps.reduce((a,c)=>a*(c+1),1);
+ while(ns()>500){let q=0;caps.forEach((c,i)=>{if(c>caps[q])q=i});caps[q]--}
+ const res=compute({caps});if(!res)return null;
+ const cnt=S.prods.map(()=>0);stats(res,res.best).bs.forEach(b=>cnt[b.p.i]++);
+ res.req=req;res.cnt=cnt;return res;
+}
 function run(){
- R=compute();
+ R=solve();
  if(!R){$('k1').textContent='–';$('svg').innerHTML='';$('plt').tBodies[0].innerHTML='<tr><td></td><td>Bitte Maße und mindestens ein Sortiment eingeben.</td></tr>';$('warn').textContent='';return}
  const st=stats(R,R.best);R.st=st;
  $('k1').textContent=f1(st.yld*100)+' %';
@@ -340,6 +368,7 @@ function run(){
  if(!R.rect&&S.mxd>0&&S.dz>S.mxd)w.push(`Zopf ${S.dz} cm ist größer als der max. Durchmesser der Säge (${S.mxd} cm).`);
  if(S.mxl>0&&S.len>S.mxl)w.push(`Länge ${f1(S.len)} m ist länger als die Schiene (${f1(S.mxl)} m). Verlängerung nötig.`);
  const bad=seq.filter(x=>x.bad);
+ S.prods.forEach((p,i)=>{if(R.req[i]>R.cnt[i])w.push(`Muss-Maß ${pname(p)}: nur ${R.cnt[i]} von ${R.req[i]} Stück pro ${R.rect?'Werkstück':'Stamm'} möglich.`)});
  if(bad.length)w.push(`${bad.length} Schnitt${bad.length>1?'e liegen':' liegt'} außerhalb des Hubs ${mm(S.hmin)}–${mm(S.hmax)} mm. Werkstück unterlegen oder Rest drehen.`);
  $('warn').textContent=w.join(' ');
  draw();
@@ -392,7 +421,7 @@ function status(){const sawn=new Set(),fin=new Set();if(R&&R.plan)done.forEach(i
 function allBoards(){const b=R.best,out=[];const f=(ls,pt)=>ls.forEach((l,li)=>l.boards.forEach((bd,j)=>out.push({bd,key:pt+':'+li,id:pt+':'+li+':'+j})));f(b.main,'m');if(b.side){f(b.side,'s1');f(b.side,'s2')}return out}
 function renderList(){const n=R.n,st=R.st,S2=status();const agg={};let fd=0;allBoards().forEach(o=>{const key=o.bd.p.i+'|'+o.bd.w;const a=(agg[key]=agg[key]||{p:o.bd.p,w:o.bd.w,c:0,d:0});a.c++;if(S2.fin.has(o.key)||manual.has(o.id)){a.d++;fd++}});
  const rows=Object.values(agg).sort((a,b)=>b.p.t-a.p.t||b.w-a.w);
- $('ct').tBodies[0].innerHTML=rows.map(a=>{const v=a.c*n*a.p.t*a.w*R.L/1e6;return`<tr class="${a.d>=a.c?'done':''}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${COLS[a.p.i%COLS.length]}"></i>${esc(a.p.n)}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${a.c*n}</td><td class="n">${f1(v,3)}</td><td class="n">${a.d} / ${a.c}</td></tr>`}).join('')+
+ $('ct').tBodies[0].innerHTML=rows.map(a=>{const v=a.c*n*a.p.t*a.w*R.L/1e6;return`<tr class="${a.d>=a.c?'done':''}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${COLS[a.p.i%COLS.length]}"></i>${esc(a.p.n)}${R.req[a.p.i]>0?' <b class="must">Muss</b>':''}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${a.c*n}</td><td class="n">${f1(v,3)}</td><td class="n">${a.d} / ${a.c}</td></tr>`}).join('')+
   `<tr><td><b>Summe${n>1?` (${n} Stück)`:''}</b></td><td></td><td class="n"><b>${st.bs.length*n}</b></td><td class="n"><b>${f1(st.vol*n,3)}</b></td><td class="n"><b>${fd} / ${st.bs.length}</b></td></tr>`;}
 
 const hTxt=x=>S.href==='mid'?(x.c>0?'+':'')+mm(x.c):mm(x.bed);
