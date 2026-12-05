@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bandsäge Schnittrechner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schnittrechner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#2a1d14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a sawyer, plain and exact
+   IDEA the end grain of the log with the cut pattern chalked on it, like a sawyer marks a Stirnholz
+   PICTURE large live cross-section: bark ring, annual rings, boards in wood tones, kerfs as dark gaps
+   COLOUR deep sawdust brown field for the picture, white ground, wood tones, forestry-marking orange accent
+   TYPE Barlow Condensed 700 + Barlow
+   LAYOUT laptop: inputs left, picture + key figures right; below lists. Phone: title, picture, figures, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110d);--ink:light-dark(#1b1712,#f1e9dd);--mut:light-dark(#6b5f52,#b3a594);--pan:light-dark(#f6f1ea,#211a14);--line:light-dark(#d9cfc2,#3a3027);--acc:#ff5a1f;--fig:#2a1d14}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.5vw,48px)}
+h2{font-size:26px;margin-bottom:12px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top p{margin:6px 0 0;color:var(--mut);max-width:70ch}
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;margin-top:20px}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:16px}
+.inp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+label.w{grid-column:1/-1}
+input,select{font:16px Barlow,sans-serif;width:100%;margin-top:3px;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.u{font-size:13px;color:var(--mut)}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1b0d05}
+.pic{display:grid;grid-template-rows:auto 1fr;background:var(--fig);color:#f4e8d6;border-radius:10px;overflow:hidden}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:2px;background:#1d140d}
+.kpi div{background:var(--fig);padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,3vw,34px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}
+.kpi div:first-child b{color:var(--acc);font-size:clamp(34px,4vw,46px)}
+.kpi span{font-size:13px;color:#cdbba3}
+.fig{position:relative;min-height:420px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 13px Barlow,sans-serif;paint-order:stroke;stroke:#2a1d1488;stroke-width:3px}
+.cmp{padding:10px 14px;font-size:14px;color:#cdbba3;border-top:1px solid #3d2c1f}
+.cmp b{color:#f4e8d6}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 14px 12px;font-size:14px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pt input{min-height:40px;padding:6px 8px;margin:0}
+#pt td{padding:4px}
+#pt .sw{width:14px;height:28px;border-radius:3px;display:block}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+ol.seq{margin:0;padding-left:1.4em}
+ol.seq li{padding:4px 0;border-bottom:1px solid var(--line)}
+ol.seq .h{font-weight:600;white-space:nowrap}
+ol.seq .st{list-style:none;margin:10px 0 2px -1.4em;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:19px;border:0}
+.note{font-size:14px;color:var(--mut)}
+.note li{margin:3px 0}
+.mach{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.rect .rd,.round .rc{display:none}
+.warn{border:2px solid var(--acc);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:15px}
+.warn:empty{display:none}
+ol.seq li.bad .h{color:var(--acc)}
+.plan{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start}
+.stepc{background:var(--fig);color:#f4e8d6;border-radius:10px;padding:18px;position:sticky;top:12px}
+.stepc .acts button{background:#3a2a1d;color:#f4e8d6;border-color:#5b4330}
+.stepc .acts button.pri{background:var(--acc);color:#1b0d05;border-color:var(--acc)}
+.sn{font-size:14px;color:#cdbba3}
+.sa{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin-top:4px}
+.sh{font:700 clamp(56px,9vw,88px)/1 "Barlow Condensed",sans-serif;color:var(--acc);margin-top:8px;white-space:nowrap}
+.sh small{font-size:.35em;color:#cdbba3;margin-left:6px}
+.sh:empty{display:none}
+.sd{margin-top:8px;font-size:16px}
+.sr{margin-top:8px;font-size:15px;color:#cdbba3}
+#plt td{vertical-align:top}
+#plt tr{cursor:pointer}
+#plt tr.ph td{font:700 18px "Barlow Condensed",sans-serif;padding-top:14px;cursor:default}
+#plt tr.cur{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+#plt tr.done td:not(:last-child){color:var(--mut);text-decoration:line-through}
+#plt tr.bad td.n{color:var(--acc);font-weight:700}
+#plt input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--acc)}
+#plt .det{font-size:14px;color:var(--mut)}
+@media(max-width:900px){.plan{grid-template-columns:minmax(0,1fr)}.stepc{top:0;z-index:2}}
+@media print{header,.main,.stepc,.acts,#annahmen,#sortsec{display:none}.plan{display:block}#plt tr.cur{background:none}body{background:#fff;color:#000}}
+.toast{min-height:1.4em;font-size:14px;color:var(--mut)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.main .side{order:2}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:330px}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Schnittrechner für die Bandsäge</h1>
+<p>Stamm oder Kantholz eingeben, Sortiment festlegen: Der Rechner sucht das Schnittbild mit dem höchsten Wert, zeigt es am Stirnholz und gibt die Schnitthöhen für die Säge aus.</p>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap main">
+<div class="side pan">
+<div class="inp">
+<label class="w">Ausgangsmaterial<select id="mat"><option value="round">Rundholz einschneiden</option><option value="rect">Kantholz oder Bohle auftrennen</option></select></label>
+<label class="rd">Zopfdurchmesser<input id="dz" type="number" step="1" min="10"><span class="u">cm, mit Rinde, dünnes Ende</span></label>
+<label class="rd">Fußdurchmesser<input id="df" type="number" step="1" min="10"><span class="u">cm, für das Stammvolumen</span></label>
+<label class="rc">Höhe<input id="rh" type="number" step="1" min="10"><span class="u">mm, wie es aufliegt</span></label>
+<label class="rc">Breite<input id="rb" type="number" step="1" min="10"><span class="u">mm</span></label>
+<label>Länge<input id="len" type="number" step="0.1" min="0.5"><span class="u">m</span></label>
+<label class="rd">Rindenstärke<input id="bark" type="number" step="1" min="0"><span class="u">mm je Seite</span></label>
+<label>Übermaß Dicke<input id="uebt" type="number" step="0.5" min="0"><span class="u">mm (Schwund, Hobeln)</span></label>
+<label>Übermaß Breite<input id="uebw" type="number" step="0.5" min="0"><span class="u">mm (Schwund, Hobeln)</span></label>
+<label class="rd">Baumkante zulassen<input id="wane" type="number" step="5" min="0" max="50"><span class="u">% der Dicke</span></label>
+<label>Mindestbreite frei<input id="minw" type="number" step="5" min="20"><span class="u">mm, Bretter mit freier Breite</span></label>
+<label>Höchstbreite frei<input id="maxw" type="number" step="10" min="40"><span class="u">mm, Bretter mit freier Breite</span></label>
+<label class="w rd">Schnittart<select id="strat"><option value="auto">Automatisch: beste Variante</option><option value="live">Scharfschnitt (parallel durchgesägt)</option><option value="cant">Prismenschnitt (Seitenware + Prisma)</option></select></label>
+<label class="w rc">Lage beim Auftrennen<select id="ori"><option value="auto">Automatisch: beste Lage</option><option value="flat">Wie eingegeben</option><option value="turn">Um 90° gedreht</option></select></label>
+<label class="rd">Prismenbreite<input id="cantw" type="number" step="5" min="0"><span class="u">mm, 0 = automatisch</span></label>
+<label>Anzahl Stück<input id="cnt" type="number" step="1" min="1"><span class="u">gleiche Maße</span></label>
+<label class="w">Höhenangabe<select id="href"><option value="bed">Blatthöhe über Auflage</option><option value="mid">Abstand zur Mitte des Werkstücks</option></select></label>
+</div>
+<details class="mach"><summary>Säge: <span id="mname"></span></summary>
+<div class="inp" style="margin-top:10px">
+<label class="w">Maschine<select id="mach"><option value="lumag">Lumag BSW 76 E</option><option value="custom">Eigene Werte</option></select></label>
+<label>Schnittfuge<input id="kerf" type="number" step="0.1" min="0.5"><span class="u">mm</span></label>
+<label>Max. Durchmesser<input id="mxd" type="number" step="1"><span class="u">cm</span></label>
+<label>Hub min.<input id="hmin" type="number" step="1"><span class="u">mm über Auflage</span></label>
+<label>Hub max.<input id="hmax" type="number" step="1"><span class="u">mm über Auflage</span></label>
+<label>Max. Länge<input id="mxl" type="number" step="0.1"><span class="u">m, mit Verlängerungen</span></label>
+</div></details>
+<div class="acts"><button class="pri" id="calc">Neu berechnen</button><button id="reset">Beispiel laden</button></div>
+</div>
+
+<div class="pic">
+<div>
+<div class="kpi">
+<div><b id="k1">–</b><span>Ausbeute</span></div>
+<div><b id="k2">–</b><span>Schnittholz je Stamm</span></div>
+<div><b id="k3">–</b><span>Schwarten und Späne</span></div>
+<div><b id="k4">–</b><span>Stücke / Sägeschnitte</span></div>
+</div>
+<div class="cmp" id="cmp"></div>
+</div>
+<div style="display:grid;grid-template-rows:1fr auto">
+<div class="fig"><svg id="svg" role="img" aria-label="Schnittbild am Stirnholz"></svg></div>
+<div class="leg" id="leg"></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="plansec"><div class="wrap">
+<h2>Schnittplan: was du wann sägst</h2>
+<p class="note" style="margin-top:0" id="hnote"></p>
+<div class="warn" id="warn"></div>
+<div class="plan">
+<div class="stepc" aria-live="polite">
+<div class="sn" id="sn"></div>
+<div class="sa" id="sa"></div>
+<div class="sh" id="sh"></div>
+<div class="sd" id="sd"></div>
+<div class="sr" id="sr"></div>
+<div class="acts"><button id="sprev">Zurück</button><button class="pri" id="snext">Erledigt, weiter</button></div>
+</div>
+<div>
+<div class="scroll"><table id="plt"><thead><tr><th class="n">Nr.</th><th>Schritt</th><th class="n">Höhe mm</th><th>Ergebnis</th><th>Erledigt</th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="copy">Schnittplan kopieren</button><button id="preset">Haken zurücksetzen</button><span class="toast" id="toast"></span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="sortsec"><div class="wrap grid2">
+<div>
+<h2>Sortiment</h2>
+<div class="scroll"><table id="pt"><thead><tr><th></th><th>Bezeichnung</th><th class="n">Dicke mm</th><th class="n">Breite mm</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="add">Sortiment hinzufügen</button></div>
+<p class="note">Breite 0 = Brett mit freier Breite (besäumt auf volle 10 mm, zwischen Mindest- und Höchstbreite). Der Rechner sucht die Kombination mit der meisten Schnittholzmenge (höchste Ausbeute). Bei gleicher Menge nimmt er die mit weniger Stücken. Die Maße sind Beispiele.</p>
+</div>
+<div>
+<h2>Schnittliste</h2>
+<div class="scroll"><table id="ct"><thead><tr><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Stück</th><th class="n">m³</th></tr></thead><tbody></tbody></table></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="annahmen"><div class="wrap">
+<h2>Annahmen dieser ersten Version</h2>
+<ul class="note">
+<li>Gerechnet wird mit dem Zopfdurchmesser ohne Rinde über die volle Länge. Abholzigkeit (dickeres Fußende) bringt hier keine Zusatzware, zählt aber im Stammvolumen.</li>
+<li>Stammvolumen nach Mittendurchmesser ohne Rinde: (Zopf + Fuß) / 2.</li>
+<li>Der Stamm gilt als rund und gerade, Kern in der Mitte, ohne Krümmung und Fehler.</li>
+<li>Prismenschnitt: erst Seitenware links und rechts, dann das Prisma waagerecht auftrennen. Jede Lage wird anschließend auf die angegebenen Breiten besäumt.</li>
+<li>Die Schnitthöhen setzen voraus, dass der Stamm mit der runden Seite bzw. einer gesägten Fläche auf der Auflage liegt. Hubbereich und Fuge der Lumag BSW 76 E (50 bis 620 mm, 2,4 mm) sind voreingestellt und unter „Säge“ änderbar.</li>
+<li>Kantholz und Bohlen werden in Lagen aufgetrennt und besäumt. Der Rechner prüft beide Auflagen (flach und um 90° gedreht).</li>
+</ul>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const COLS=['#d98e2f','#f3cf7a','#b5523b','#8fb3ab','#c9a46b','#e9b9a0','#9c8a5e','#6f93c4','#e46f9a','#a3c46f'];
+const MACH={lumag:{name:'Lumag BSW 76 E',kerf:2.4,mxd:76,hmin:50,hmax:620,mxl:3.1}};
+const DEF={mat:'round',dz:45,df:52,rh:100,rb:200,len:3,bark:10,uebt:0,uebw:0,wane:0,minw:80,maxw:250,strat:'auto',ori:'auto',cantw:0,cnt:1,href:'bed',mach:'lumag',...MACH.lumag,
+ prods:[{n:'Kantholz',t:100,w:100},{n:'Bohle',t:50,w:200},{n:'Bohle',t:50,w:150},{n:'Brett',t:24,w:150},{n:'Brett',t:24,w:100},{n:'Brett besäumt',t:24,w:0},{n:'Dachlatte',t:30,w:50}]};
+const IDS=['mat','dz','df','rh','rb','len','bark','uebt','uebw','wane','minw','maxw','strat','ori','cantw','cnt','href','mach','kerf','mxd','hmin','hmax','mxl'];
+const TXT=['mat','strat','ori','href','mach'];
+let S;
+try{S=JSON.parse(localStorage.getItem('saege2'))}catch(e){}
+if(!S||!S.prods)S=JSON.parse(JSON.stringify(DEF));
+for(const k in DEF)if(S[k]==null)S[k]=DEF[k];
+let R=null;
+const f1=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const mm=x=>f1(x,Math.abs(x-Math.round(x))<1e-6?0:1);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pname=p=>p.w>0?`${p.n} ${p.t}×${p.w}`:`${p.n} ${p.t}×frei`;
+
+function fill(){IDS.forEach(k=>$(k).value=S[k]);renderProds();mode()}
+function mode(){document.body.classList.toggle('rect',S.mat==='rect');document.body.classList.toggle('round',S.mat!=='rect');
+ $('mname').textContent=(S.mach==='lumag'?MACH.lumag.name:'eigene Werte')+`, Fuge ${mm(S.kerf)} mm`}
+function readIn(){IDS.forEach(k=>{const v=$(k).value;S[k]=TXT.includes(k)?v:(parseFloat(String(v).replace(',','.'))||0)});save();mode()}
+function save(){try{localStorage.setItem('saege2',JSON.stringify(S))}catch(e){}}
+
+function renderProds(){
+ $('pt').tBodies[0].innerHTML=S.prods.map((p,i)=>`<tr><td><span class="sw" style="background:${COLS[i%COLS.length]}"></span></td><td><input id="pn${i}" value="${esc(p.n)}" aria-label="Bezeichnung"></td><td class="n"><input id="pd${i}" type="number" value="${p.t}" aria-label="Dicke" style="width:5em"></td><td class="n"><input id="pw${i}" type="number" value="${p.w}" aria-label="Breite" style="width:5em"></td><td><button data-del="${i}" aria-label="Entfernen">✕</button></td></tr>`).join('');
+}
+$('pt').addEventListener('input',e=>{const m=e.target.id.match(/^p([ndw])(\d+)$/);if(!m)return;const p=S.prods[+m[2]];const v=e.target.value;if(m[1]==='n')p.n=v;else p[{d:'t',w:'w'}[m[1]]]=Math.max(0,parseFloat(v)||0);save();schedule()});
+$('pt').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.prods.splice(+d,1);save();renderProds();run()});
+$('add').onclick=()=>{S.prods.push({n:'Brett',t:30,w:120});save();renderProds();run()};
+$('reset').onclick=()=>{const keep=S.prods;S=JSON.parse(JSON.stringify(DEF));S.prods=keep;save();fill();run()};
+$('calc').onclick=()=>{readIn();run()};
+IDS.forEach(k=>$(k).addEventListener('change',()=>{
+ if(k==='mach'&&$('mach').value==='lumag')Object.entries(MACH.lumag).forEach(([a,v])=>{if(a!=='name')$(a).value=v});
+ if(['kerf','mxd','hmin','hmax','mxl'].includes(k))$('mach').value='custom';
+ readIn();run()}));
+let tm;function schedule(){clearTimeout(tm);tm=setTimeout(run,350)}
+
+/* ---- Rechenkern ---- */
+function compute(){
+ const rect=S.mat==='rect',k=S.kerf,uT=S.uebt,uW=S.uebw,L=S.len,wane=rect?0:S.wane/100;
+ const r=rect?0:S.dz*5-S.bark,RH=S.rh,RB=S.rb;
+ const prods=S.prods.map((p,i)=>({...p,i,tc:p.t+uT,wc:p.w>0?p.w+uW:0})).filter(p=>p.t>0&&p.w>=0);
+ if((rect?(RH<5||RB<5):r<=20)||!prods.length)return null;
+ const maxW=Math.ceil(rect?Math.max(RH,RB):2*r);
+ const val=(p,w)=>p.t*w*L/1e6-1e-7; // Volumen; kleiner Abzug je Stück: bei gleicher Menge weniger Stücke
+ const ths=[...new Set(prods.map(p=>p.tc))].sort((a,b)=>b-a);
+ const tabs=ths.map(tc=>{ // Breitenpackung je Dicke (Besäumen)
+  const it=prods.filter(p=>p.tc===tc);const g=new Float64Array(maxW+1),c=new Int16Array(maxW+1).fill(-1),fw=new Int32Array(maxW+1);
+  for(let x=1;x<=maxW;x++){g[x]=g[x-1];c[x]=-1;
+   for(let j=0;j<it.length;j++){const p=it[j];
+    if(p.wc>0){if(p.wc<=x){const rem=x-p.wc-k;const v=val(p,p.w)+(rem>=1?g[Math.floor(rem)]:0);if(v>g[x]+1e-9){g[x]=v;c[x]=j}}}
+    else{const wf=Math.min(Math.floor((x-uW)/10)*10,Math.floor(S.maxw/10)*10);if(wf>=S.minw){const rem=x-wf-uW-k;const v=val(p,wf)+(rem>=1?g[Math.floor(rem)]:0);if(v>g[x]+1e-9){g[x]=v;c[x]=j;fw[x]=wf}}}}}
+  const pick=x=>{x=Math.floor(x+1e-6);const out=[];while(x>0){const j=c[x];if(j<0){x--;continue}const p=it[j];if(p.wc>0){out.push({p,w:p.w,wc:p.wc});x=Math.floor(x-p.wc-k)}else{const w=fw[x];out.push({p,w,wc:w+uW});x=Math.floor(x-w-uW-k)}}return out};
+  return {tc,g,pick};});
+ const circ=(lo,hi,t)=>{const o=Math.max(Math.abs(lo),Math.abs(hi))-wane*t;return o<r?2*Math.sqrt(r*r-o*o):0};
+ function slice(a,b,cap,wf){ // Lagen entlang einer Achse, DP in 0,1-mm-Schritten
+  const st=.1,n=Math.floor((b-a)/st+1e-9);if(n<=0)return{v:0,layers:[]};
+  const F=new Float64Array(n+2),C=new Int16Array(n+2).fill(-1);
+  for(let i=n;i>=0;i--){const p=a+i*st;F[i]=F[i+1];C[i]=-1;
+   for(let j=0;j<tabs.length;j++){const t=tabs[j].tc;if(p+t>b+1e-9)continue;const W=Math.min(cap,wf(p,p+t,t));if(W<1)continue;
+    const v0=tabs[j].g[Math.floor(W+1e-6)];if(v0<=0)continue;const ni=i+Math.ceil((t+k)/st-1e-9);const v=v0+(ni<=n?F[ni]:0);if(v>F[i]-1e-9){F[i]=v;C[i]=j}}}
+  const layers=[];let i=0;while(i<=n){const j=C[i];if(j<0){i++;continue}const p=a+i*st,t=tabs[j].tc;const W=Math.min(cap,wf(p,p+t,t));layers.push({p,t,boards:tabs[j].pick(W)});i+=Math.ceil((t+k)/st-1e-9)}
+  return{v:F[0],layers};}
+ let A,B,vlog;
+ if(rect){
+  const flat=()=>{const s=slice(-RH/2,RH/2,RB,()=>RB);return{type:'flat',v:s.v,main:s.layers,H:RH,Wd:RB}};
+  const turn=()=>{const s=slice(-RB/2,RB/2,RH,()=>RH);return{type:'turn',v:s.v,main:s.layers,H:RB,Wd:RH}};
+  A=flat();B=turn();vlog=RH*RB*L/1e6;
+  var best=S.ori==='flat'?A:S.ori==='turn'?B:(B.v>A.v+1e-9?B:A);
+ }else{
+  A={type:'live',...(s=>({v:s.v,main:s.layers}))(slice(-r,r,1e9,circ))};
+  const cant=cw=>{const h=cw/2;if(h+k>=r)return null;const m=slice(-r,r,cw,circ),sd=slice(h+k,r,1e9,circ);return{type:'cant',cw,v:m.v+2*sd.v,main:m.layers,side:sd.layers}};
+  B=null;
+  if(S.cantw>0)B=cant(S.cantw+uW);
+  else for(let cw=40;cw<2*r-2*k;cw+=5){const c=cant(cw);if(c&&(!B||c.v>B.v+1e-9))B=c}
+  var best=S.strat==='live'?A:S.strat==='cant'?(B||A):(B&&B.v>A.v+1e-9?B:A);
+  const dm=(S.dz+S.df)/2*10-2*S.bark;vlog=Math.PI/4*dm*dm*L/1e6;
+ }
+ return{rect,r,k,L,best,A,B,vlog};
+}
+function stats(res,plan){
+ const bs=[];const add=(ls)=>ls.forEach(l=>l.boards.forEach(b=>bs.push(b)));
+ add(plan.main);if(plan.side){add(plan.side);add(plan.side)}
+ const vol=bs.reduce((s,b)=>s+b.p.t*b.w*res.L/1e6,0);
+ return{bs,vol,yld:vol/res.vlog};
+}
+/* Schnittfolge. Koordinaten ab Mitte; base = Abstand Mitte bis Auflage */
+function seqFor(layers,top,base,bottom,stopAt,k){
+ const out=[];let s=top;const L=[...layers].sort((a,b)=>b.p-a.p);
+ L.forEach((l,i)=>{const tp=l.p+l.t;
+  if(s>tp+.2)out.push({c:tp,base,txt:i===0&&!R.rect?'Schwarte abnehmen':'Abfallstreifen abnehmen'});
+  if(l.p<=bottom+.01){out.push({txt:`Letzte Lage ${mm(l.t-S.uebt)} mm liegt auf der Auflage, kein Schnitt nötig`,l,info:1});s=bottom;return}
+  out.push({c:l.p-k,base,txt:`Lage ${mm(l.t-S.uebt)} mm abnehmen`,l});s=l.p-k;});
+ if(stopAt!=null&&s>stopAt+.2)out.push({c:stopAt,base,txt:'Prismenfläche anschneiden'});
+ return out;
+}
+function buildSeq(){
+ const b=R.best,r=R.r,k=R.k,out=[];
+ if(R.rect){out.push({txt:b.type==='turn'?'Werkstück um 90° drehen und auflegen':'Werkstück flach auflegen',st:1});out.push(...seqFor(b.main,b.H/2,b.H/2,-b.H/2,null,k))}
+ else if(b.type==='live'){out.push({txt:'Stamm auflegen, Kern waagerecht ausrichten',st:1});out.push(...seqFor(b.main,r,r,-r,null,k))}
+ else{const h=b.cw/2;
+  out.push({txt:'Seite 1: Stamm auflegen',st:1});out.push(...seqFor(b.side,r,r,-r,h,k));
+  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1});out.push(...seqFor(b.side,r,h,-h,h,k));
+  out.push({txt:`Prisma ${mm(b.cw-S.uebw)} mm: um 90° drehen, auftrennen`,st:1});const m=seqFor(b.main,r,r,-r,null,k);m.forEach(x=>x.cant=1);out.push(...m);}
+ out.forEach(x=>{if(x.c!=null){x.bed=x.c+x.base;x.bad=x.bed<S.hmin-.01||x.bed>S.hmax+.01}});
+ return out;
+}
+function run(){
+ R=compute();
+ if(!R){$('k1').textContent='–';$('svg').innerHTML='';$('plt').tBodies[0].innerHTML='<tr><td></td><td>Bitte Maße und mindestens ein Sortiment eingeben.</td></tr>';$('warn').textContent='';return}
+ const st=stats(R,R.best);R.st=st;
+ $('k1').textContent=f1(st.yld*100)+' %';
+ $('k2').textContent=f1(st.vol,3)+' m³';
+ $('k3').textContent=f1(Math.max(0,R.vlog-st.vol),3)+' m³';
+ const seq=buildSeq();R.seq=seq;
+ $('k4').textContent=st.bs.length+' / '+seq.filter(x=>x.c!=null).length;
+ const sA=stats(R,R.A),sB=R.B?stats(R,R.B):null;
+ $('cmp').innerHTML=(R.rect?`Wie eingegeben: <b>${f1(sA.yld*100)} %</b> · Um 90° gedreht: <b>${f1(sB.yld*100)} %</b> · Werkstück ${f1(R.vlog,3)} m³`
+  :`Scharfschnitt: <b>${f1(sA.yld*100)} %</b> · `+(sB?`Prismenschnitt (Prisma ${mm(R.B.cw-S.uebw)} mm): <b>${f1(sB.yld*100)} %</b>`:'Prismenschnitt nicht möglich')+` · Stamm ${f1(R.vlog,3)} m³`);
+ const n=Math.max(1,Math.round(S.cnt));
+ const agg={};st.bs.forEach(b=>{const key=b.p.i+'|'+b.w;(agg[key]=agg[key]||{p:b.p,w:b.w,c:0}).c++});
+ const rows=Object.values(agg).sort((a,b)=>b.p.t-a.p.t||b.w-a.w);R.rows=rows;
+ $('ct').tBodies[0].innerHTML=rows.map(a=>{const v=a.c*n*a.p.t*a.w*R.L/1e6;return`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${COLS[a.p.i%COLS.length]}"></i>${esc(a.p.n)}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${a.c*n}</td><td class="n">${f1(v,3)}</td></tr>`}).join('')+
+  `<tr><td><b>Summe${n>1?` (${n} Stück)`:''}</b></td><td></td><td class="n"><b>${st.bs.length*n}</b></td><td class="n"><b>${f1(st.vol*n,3)}</b></td></tr>`;
+ const used=[...new Set(st.bs.map(b=>b.p.i))];
+ $('leg').innerHTML=used.map(i=>`<span><i style="background:${COLS[i%COLS.length]}"></i>${esc(pname(S.prods[i]))}</span>`).join('');
+ const mid=S.href==='mid';
+ $('hnote').textContent=mid?'Maß = Abstand der Blattunterkante zur Mitte des Werkstücks (+ oben, − unten). Die Fuge liegt über dieser Linie.':'Maß = Blattunterkante über Auflage, wie an der Höhenanzeige. Die Fuge liegt über dieser Höhe. Rot = außerhalb des Hubbereichs der Säge.';
+ buildPlan(seq);
+ const w=[];
+ if(!R.rect&&S.mxd>0&&S.dz>S.mxd)w.push(`Zopf ${S.dz} cm ist größer als der max. Durchmesser der Säge (${S.mxd} cm).`);
+ if(S.mxl>0&&S.len>S.mxl)w.push(`Länge ${f1(S.len)} m ist länger als die Schiene (${f1(S.mxl)} m). Verlängerung nötig.`);
+ const bad=seq.filter(x=>x.bad);
+ if(bad.length)w.push(`${bad.length} Schnitt${bad.length>1?'e liegen':' liegt'} außerhalb des Hubs ${mm(S.hmin)}–${mm(S.hmax)} mm. Werkstück unterlegen oder Rest drehen.`);
+ $('warn').textContent=w.join(' ');
+ draw();
+}
+/* ---- Zeichnung ---- */
+const s=$('svg');
+function draw(){
+ if(!R)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ const b=R.best,cx=W/2,cy=H/2;let g='';
+ let sc;
+ if(R.rect){sc=Math.min(W*.9/b.Wd,H*.85/b.H);}else{const rb=S.dz*5;sc=Math.min(W,H)*0.46/rb}
+ const X=x=>cx+x*sc,Y=y=>cy-y*sc;
+ if(R.rect){
+  g+=`<rect x="${X(-b.Wd/2)+6}" y="${Y(b.H/2)+6}" width="${b.Wd*sc}" height="${b.H*sc}" fill="#00000055"/>`;
+  g+=`<rect x="${X(-b.Wd/2)}" y="${Y(b.H/2)}" width="${b.Wd*sc}" height="${b.H*sc}" fill="#d9ac6b" stroke="#3d2616" stroke-width="2"/>`;
+ }else{
+  const rb=S.dz*5,r=R.r;
+  g+=`<defs><radialGradient id="wd"><stop offset="0" stop-color="#f1d3a1"/><stop offset="1" stop-color="#d9ac6b"/></radialGradient></defs>`;
+  g+=`<ellipse cx="${cx+6}" cy="${cy+rb*sc+10}" rx="${rb*sc*.9}" ry="10" fill="#00000055"/>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="${rb*sc}" fill="#5b3a24" stroke="#3d2616" stroke-width="2"/>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="${r*sc}" fill="url(#wd)"/>`;
+  for(let q=r/9;q<r;q+=r/9)g+=`<circle cx="${cx}" cy="${cy}" r="${q*sc}" fill="none" stroke="#b98a4c" stroke-opacity=".45"/>`;
+ }
+ const rect=(x0,y0,x1,y1,bd)=>{const w=(x1-x0)*sc,h=(y1-y0)*sc;let t=`<rect x="${X(x0)}" y="${Y(y1)}" width="${w}" height="${h}" fill="${COLS[bd.p.i%COLS.length]}" stroke="#2a1d14" stroke-width="1"/>`;
+  const lab=`${bd.p.t}×${bd.w}`,lw=lab.length*7.2;
+  if(w>lw+6&&h>18)t+=`<text x="${X((x0+x1)/2)}" y="${Y((y0+y1)/2)+5}" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
+  else if(h>lw+6&&w>18)t+=`<text transform="translate(${X((x0+x1)/2)+5},${Y((y0+y1)/2)}) rotate(-90)" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
+  return t};
+ const hor=ls=>ls.forEach(l=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let x=-tot/2;l.boards.forEach(bd=>{g+=rect(x,l.p,x+bd.wc,l.p+l.t,bd);x+=bd.wc+R.k})});
+ const ver=(ls,sgn)=>ls.forEach(l=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let y=-tot/2;l.boards.forEach(bd=>{const x0=sgn>0?l.p:-(l.p+l.t);g+=rect(x0,y,x0+l.t,y+bd.wc,bd);y+=bd.wc+R.k})});
+ hor(b.main);
+ if(b.type==='cant'){const r=R.r;ver(b.side,1);ver(b.side,-1);
+  const h=b.cw/2,hh=Math.sqrt(Math.max(0,r*r-h*h));
+  g+=`<path d="M${X(-h)} ${Y(hh)}V${Y(-hh)}M${X(h)} ${Y(hh)}V${Y(-hh)}" stroke="#ff5a1f" stroke-width="2" stroke-dasharray="6 4"/>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#5b3a24"/>`;}
+ g+=`<text x="14" y="${H-14}" fill="#cdbba3">${R.rect?`Querschnitt ${mm(S.rh)}×${mm(S.rb)} mm${b.type==='turn'?', um 90° gedreht':''}`:`Zopf ⌀ ${S.dz} cm · ohne Rinde ${mm(2*R.r)} mm`}</text>`;
+ s.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+$('copy').onclick=async()=>{if(!R||!R.plan)return;const n=Math.max(1,Math.round(S.cnt));const mid=S.href==='mid';
+ const head=R.rect?`Schnittplan (${n} Stück, ${S.rh}×${S.rb} mm, ${S.len} m)`:`Schnittplan (${n} Stamm, Zopf ${S.dz} cm, ${S.len} m)`;
+ const txt=[head,`Höhen ${mid?'ab Mitte':'über Auflage'}, Fuge ${mm(S.kerf)} mm, Ausbeute ${f1(R.st.yld*100)} %`,'',...R.plan.map(q=>q.kind==='turn'?'\n# '+q.txt:`${q.nr}. ${q.txt}${q.x?'  bei '+hTxt(q.x)+' mm':''}${q.det?'  ('+q.det+')':''}  -> ${q.res}`),'','Schnittliste:',...R.rows.map(a=>`${pname(a.p).replace('frei',a.w)}\t${a.c*n} Stk`)].join('\n');
+ try{await navigator.clipboard.writeText(txt);$('toast').textContent='Kopiert.'}catch(e){$('toast').textContent='Kopieren nicht erlaubt.'}};
+/* ---- Schnittplan ---- */
+let cur=0,done=new Set(),sig='';
+const hTxt=x=>S.href==='mid'?(x.c>0?'+':'')+mm(x.c):mm(x.bed);
+function buildPlan(seq){
+ const P=[];let n=0;const fl=[];
+ seq.forEach(x=>{
+  if(x.st){P.push({kind:'turn',txt:x.txt});return}
+  if(x.info){n++;x.n=n;fl.push(x);P.push({kind:'rest',txt:`Lage ${n} bleibt liegen, kein Schnitt`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
+  if(x.l){n++;x.n=n;fl.push(x);P.push({kind:'cut',x,txt:`Lage ${n} absägen`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
+  P.push({kind:'cut',x,txt:x.txt.replace(' abnehmen',' absägen'),res:'Abfall'});});
+ const eh={kind:'turn',txt:'Besäumen: Lagen hochkant einspannen (einzeln oder mehrere gleich breite zusammen)'};P.push(eh);
+ const k=R.k,b=R.best;
+ fl.forEach(x=>{const l=x.l;let pos=0;const cuts=l.boards.map((d,i)=>{pos+=d.wc+(i?k:0);return pos});
+  let full=null;
+  if(R.rect)full=b.Wd;
+  else if(x.cant){const o=Math.max(Math.abs(l.p),Math.abs(l.p+l.t));if(2*Math.sqrt(Math.max(0,R.r*R.r-o*o))>=b.cw-.5)full=b.cw}
+  let det;
+  if(full!=null){const cs=cuts.filter(c=>c<full-.5);if(!cs.length)return;det=`Kanten sind gerade. Ab einer Kante bei ${cs.map(mm).join(' · ')} mm schneiden`}
+  else det=`Eine Baumkante gerade abschneiden (Bezugskante), dann ab Bezugskante bei ${cuts.map(mm).join(' · ')} mm schneiden`;
+  P.push({kind:'edge',txt:`Lage ${x.n} besäumen`,det,res:l.boards.map(d=>`${d.p.n} ${d.p.t}×${d.w}`).join(', ')});});
+ if(P[P.length-1]===eh)P.pop();
+ let nr=0;P.forEach(q=>{if(q.kind!=='turn')q.nr=++nr});
+ const ns=JSON.stringify(P.map(q=>q.txt+(q.x?q.x.c:'')+(q.det||'')));
+ if(ns!==sig){sig=ns;cur=P.findIndex(q=>q.kind!=='turn');done=new Set()}
+ R.plan=P;renderPlan();
+}
+function renderPlan(){
+ const P=R.plan;
+ $('plt').tBodies[0].innerHTML=P.map((q,i)=>q.kind==='turn'?`<tr class="ph" data-i="${i}"><td></td><td colspan="4">${esc(q.txt)}</td></tr>`:
+  `<tr data-i="${i}" class="${i===cur?'cur':''}${done.has(i)?' done':''}${q.x&&q.x.bad?' bad':''}"><td class="n">${q.nr}</td><td>${esc(q.txt)}${q.det?`<div class="det">${esc(q.det)}</div>`:''}</td><td class="n">${q.x?hTxt(q.x):''}</td><td>${esc(q.res)}</td><td><input type="checkbox" id="ck${i}" ${done.has(i)?'checked':''} aria-label="Schritt ${q.nr} erledigt"></td></tr>`).join('');
+ const q=P[cur];if(!q)return;const tot=P.filter(z=>z.kind!=='turn').length;
+ let ph='';for(let i=cur;i>=0;i--)if(P[i].kind==='turn'){ph=P[i].txt;break}
+ $('sn').textContent=`Schritt ${q.nr} von ${tot} · ${ph}`;
+ $('sa').textContent=q.txt;
+ $('sh').innerHTML=q.x?`${esc(hTxt(q.x))}<small>mm${S.href==='mid'?' ab Mitte':' Blatthöhe'}</small>`:'';
+ $('sd').textContent=(q.det||'')+(q.x&&q.x.bad?' Achtung: außerhalb des Hubbereichs.':'');
+ $('sr').textContent='Ergebnis: '+q.res;
+ $('sprev').disabled=P.findIndex(z=>z.kind!=='turn')>=cur;
+}
+const step=d=>{const P=R.plan;let i=cur;do{i+=d}while(P[i]&&P[i].kind==='turn');if(P[i]){cur=i;renderPlan()}};
+$('snext').onclick=()=>{if(!R||!R.plan)return;done.add(cur);const before=cur;step(1);if(cur===before)renderPlan()};
+$('sprev').onclick=()=>{if(R&&R.plan)step(-1)};
+$('preset').onclick=()=>{done=new Set();cur=R.plan.findIndex(q=>q.kind!=='turn');renderPlan()};
+$('plt').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i;if(R.plan[i].kind==='turn')return;
+ if(e.target.type==='checkbox'){e.target.checked?done.add(i):done.delete(i)}else cur=i;renderPlan()});
+fill();run();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
