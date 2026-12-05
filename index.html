@@ -97,40 +97,68 @@ ol.seq li.bad .h{color:var(--acc)}
 #plt input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--acc)}
 #plt .det{font-size:14px;color:var(--mut)}
 @media(max-width:900px){.plan{grid-template-columns:minmax(0,1fr)}.stepc{top:0;z-index:2}}
-@media print{header,.main,.stepc,.acts,#annahmen,#sortsec{display:none}.plan{display:block}#plt tr.cur{background:none}body{background:#fff;color:#000}}
 #ct tr.done td{color:var(--mut);text-decoration:line-through}
 .must{font-size:12px;background:var(--acc);color:#1b0d05;border-radius:4px;padding:1px 5px;vertical-align:1px}
 .toast{min-height:1.4em;font-size:14px;color:var(--mut)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.main .side{order:2}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fig{min-height:330px}table{font-size:13px}th,td{padding:6px 4px}}
+.pinfo{display:none}
+.logbar{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+p.u.w{grid-column:1/-1;margin:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#ct tr.done td,#ct tr.done td b{color:var(--mut);text-decoration:line-through}
+#lt tr.cur{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.nw{white-space:nowrap}
+#lt button,#stt button{min-height:36px;padding:4px 10px}
+@media print{
+ @page{margin:12mm}
+ body{background:#fff;color:#000;font-size:12px}
+ .side,.stepc,.acts,#sortcol,#logsec,#stocksec,#annahmen,.leg+.cmp,header p:not(.pinfo){display:none!important}
+ .pinfo{display:block;color:#000}
+ .band{padding:6px 0}
+ .main,.plan,.grid2{display:block}
+ .pic{background:#fff;color:#000;border:1px solid #999;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .kpi{background:#fff}.kpi div{background:#fff}.kpi span,.cmp{color:#333}.kpi div:first-child b{color:#000}
+ .fig{min-height:0;height:330px}
+ svg text{fill:#000}
+ #plt tr.cur{background:none}
+ h2{font-size:18px;margin:8px 0}
+}
 </style>
 </head>
 <body>
 <header class="band top"><div class="wrap">
 <h1>Schnittrechner für die Bandsäge</h1>
-<p>Stamm oder Kantholz eingeben, Sortiment festlegen: Der Rechner sucht das Schnittbild mit dem höchsten Wert, zeigt es am Stirnholz und gibt die Schnitthöhen für die Säge aus.</p>
+<p>Stamm oder Kantholz eingeben, Sortiment festlegen: Der Rechner sucht das Schnittbild mit der höchsten Ausbeute, zeigt es am Stirnholz und gibt die Schnitthöhen für die Säge aus.</p>
+<p id="pinfo" class="pinfo"></p>
 </div></header>
 
 <section class="band" style="padding-top:0"><div class="wrap main">
 <div class="side pan">
+<div class="logbar"><label class="w">Stamm aus der Stammliste<select id="logsel"></select></label></div>
 <div class="inp">
-<label class="w">Ausgangsmaterial<select id="mat"><option value="round">Rundholz einschneiden</option><option value="rect">Kantholz oder Bohle auftrennen</option></select></label>
+<label>Ausgangsmaterial<select id="mat"><option value="round">Rundholz</option><option value="rect">Kantholz / Bohle</option></select></label>
+<label>Holzart<select id="wood"></select></label>
 <label class="rd">Zopfdurchmesser<input id="dz" type="number" step="1" min="10"><span class="u">cm, mit Rinde, dünnes Ende</span></label>
-<label class="rd">Fußdurchmesser<input id="df" type="number" step="1" min="10"><span class="u">cm, für das Stammvolumen</span></label>
+<label class="rd">Fußdurchmesser<input id="df" type="number" step="1" min="10"><span class="u">cm, mit Rinde, dickes Ende</span></label>
 <label class="rc">Höhe<input id="rh" type="number" step="1" min="10"><span class="u">mm, wie es aufliegt</span></label>
 <label class="rc">Breite<input id="rb" type="number" step="1" min="10"><span class="u">mm</span></label>
 <label>Länge<input id="len" type="number" step="0.1" min="0.5"><span class="u">m</span></label>
 <label class="rd">Rindenstärke<input id="bark" type="number" step="1" min="0"><span class="u">mm je Seite</span></label>
-<label>Übermaß Dicke<input id="uebt" type="number" step="0.5" min="0"><span class="u">mm (Schwund, Hobeln)</span></label>
-<label>Übermaß Breite<input id="uebw" type="number" step="0.5" min="0"><span class="u">mm (Schwund, Hobeln)</span></label>
-<label class="rd">Baumkante zulassen<input id="wane" type="number" step="5" min="0" max="50"><span class="u">% der Dicke</span></label>
+<label>Anzahl Stück<input id="cnt" type="number" step="1" min="1"><span class="u">mit gleichen Maßen</span></label>
+<label>Trocknung<select id="dry"><option value="luft">Lufttrocken (ca. 15 %)</option><option value="kammer">Technisch getrocknet (ca. 10 %)</option></select></label>
+<p class="u w" id="shr"></p>
+<label>Zusatz Dicke<input id="uebt" type="number" step="0.5" min="0"><span class="u">mm, z. B. zum Hobeln</span></label>
+<label>Zusatz Breite<input id="uebw" type="number" step="0.5" min="0"><span class="u">mm, z. B. zum Hobeln</span></label>
+<label class="rd">Baumkante Standard<input id="wane" type="number" step="5" min="0" max="50"><span class="u">% der Dicke, gilt wenn im Sortiment leer</span></label>
+<label class="rd">Kurzware aus Stammfuß<select id="short"><option value="1">Ja, mitnehmen</option><option value="0">Nein</option></select></label>
+<label class="rd">Kurzware mind.<input id="minlen" type="number" step="0.25" min="0.5"><span class="u">m Länge</span></label>
 <label>Mindestbreite frei<input id="minw" type="number" step="5" min="20"><span class="u">mm, Bretter mit freier Breite</span></label>
 <label>Höchstbreite frei<input id="maxw" type="number" step="10" min="40"><span class="u">mm, Bretter mit freier Breite</span></label>
 <label class="w rd">Schnittart<select id="strat"><option value="auto">Automatisch: beste Variante</option><option value="live">Scharfschnitt (parallel durchgesägt)</option><option value="cant">Prismenschnitt (Seitenware + Prisma)</option></select></label>
 <label class="w rc">Lage beim Auftrennen<select id="ori"><option value="auto">Automatisch: beste Lage</option><option value="flat">Wie eingegeben</option><option value="turn">Um 90° gedreht</option></select></label>
 <label class="rd">Prismenbreite<input id="cantw" type="number" step="5" min="0"><span class="u">mm, 0 = automatisch</span></label>
-<label>Anzahl Stück<input id="cnt" type="number" step="1" min="1"><span class="u">gleiche Maße</span></label>
-<label class="w">Höhenangabe<select id="href"><option value="bed">Blatthöhe über Auflage</option><option value="mid">Abstand zur Mitte des Werkstücks</option></select></label>
+<label>Höhenangabe<select id="href"><option value="bed">Blatthöhe über Auflage</option><option value="mid">Abstand zur Mitte</option></select></label>
 </div>
 <details class="mach"><summary>Säge: <span id="mname"></span></summary>
 <div class="inp" style="margin-top:10px">
@@ -141,7 +169,7 @@ ol.seq li.bad .h{color:var(--acc)}
 <label>Hub max.<input id="hmax" type="number" step="1"><span class="u">mm über Auflage</span></label>
 <label>Max. Länge<input id="mxl" type="number" step="0.1"><span class="u">m, mit Verlängerungen</span></label>
 </div></details>
-<div class="acts"><button class="pri" id="calc">Neu berechnen</button><button id="reset">Beispiel laden</button></div>
+<div class="acts"><button class="pri" id="calc">Neu berechnen</button><button id="reset">Einstellungen zurücksetzen</button></div>
 </div>
 
 <div class="pic">
@@ -157,7 +185,7 @@ ol.seq li.bad .h{color:var(--acc)}
 <div style="display:grid;grid-template-rows:1fr auto">
 <div class="fig"><svg id="svg" role="img" aria-label="Schnittbild am Stirnholz"></svg></div>
 <div class="leg" id="leg"></div>
-<div class="cmp" style="border:0;padding-top:0">Fertige Teile sind grau und durchgestrichen. Sie werden aus dem Schnittplan übernommen. Du kannst auch direkt auf ein Teil tippen, um es abzuhaken.</div>
+<div class="cmp" style="border:0;padding-top:0">Grau und durchgestrichen = fertig (aus dem Schnittplan oder durch Tippen aufs Teil). Orange umrandet = Brett mit Kern (rissgefährdet). Gestrichelt = Kurzware aus dem Stammfuß.</div>
 </div>
 </div>
 </div></section>
@@ -177,298 +205,375 @@ ol.seq li.bad .h{color:var(--acc)}
 </div>
 <div>
 <div class="scroll"><table id="plt"><thead><tr><th class="n">Nr.</th><th>Schritt</th><th class="n">Höhe mm</th><th>Ergebnis</th><th>Erledigt</th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="copy">Schnittplan kopieren</button><button id="preset">Alles zurücksetzen</button><span class="toast" id="toast"></span></div>
+<div class="acts"><button id="print">Drucken / PDF</button><button id="copy">Schnittplan kopieren</button><button id="preset">Haken zurücksetzen</button><span class="toast" id="toast"></span></div>
 </div>
 </div>
 </div></section>
 
-<section class="band" style="padding-top:0" id="sortsec"><div class="wrap grid2">
+<section class="band" style="padding-top:0" id="listsec"><div class="wrap grid2">
 <div>
+<h2>Schnittliste dieses Stamms</h2>
+<div class="scroll"><table id="ct"><thead><tr><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th><th>Lage</th><th class="n">Fertig</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Lage: K = mit Kern (Mark im Brett, neigt zu Rissen), M = Mittelware, S = Seitenware (meist die schönste, kernfreie Ware).</p>
+</div>
+<div id="sortcol">
 <h2>Sortiment</h2>
-<div class="scroll"><table id="pt"><thead><tr><th></th><th>Bezeichnung</th><th class="n">Dicke mm</th><th class="n">Breite mm</th><th class="n">Muss Stk</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="pt"><thead><tr><th></th><th>Bezeichnung</th><th class="n">Dicke</th><th class="n">Breite</th><th class="n">Muss Stk</th><th class="n">Baumk. %</th><th></th></tr></thead><tbody></tbody></table></div>
 <div class="acts"><button id="add">Eigenes Maß hinzufügen</button></div>
-<p class="note">„Muss Stk“ = so viele Stück brauchst du auf jeden Fall (bei mehreren Stämmen insgesamt). Der Rechner plant sie fest ein und optimiert den Rest nach Ausbeute. Breite 0 = Brett mit freier Breite (besäumt auf volle 10 mm, zwischen Mindest- und Höchstbreite). Der Rechner sucht die Kombination mit der meisten Schnittholzmenge (höchste Ausbeute). Bei gleicher Menge nimmt er die mit weniger Stücken. Die Maße sind Beispiele.</p>
+<p class="note">Maße in mm, fertig getrocknet. Der Rechner gibt die Schwundzugabe der Holzart dazu. „Muss Stk“ = brauchst du auf jeden Fall, über die ganze Stammliste. Der Rechner plant diese Stücke fest ein und optimiert den Rest nach Ausbeute. „Baumk. %“ = erlaubte Baumkante für dieses Maß. Ist das Feld leer, gilt der Standard. Breite 0 = Brett mit freier Breite.</p>
 </div>
-<div>
-<h2>Schnittliste</h2>
-<div class="scroll"><table id="ct"><thead><tr><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Stück</th><th class="n">m³</th><th class="n">Fertig</th></tr></thead><tbody></tbody></table></div>
-</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="logsec"><div class="wrap">
+<h2>Stammliste</h2>
+<div class="scroll"><table id="lt"><thead><tr><th class="n">Nr.</th><th>Holzart</th><th>Maße</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">Ausbeute</th><th class="n">Schnittholz m³</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="logadd">Stamm hinzufügen</button><button id="logdup">Aktuellen Stamm kopieren</button></div>
+<h2 style="margin-top:24px">Gesamtmenge aller Stämme</h2>
+<div class="scroll"><table id="tt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="tnote"></p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="stocksec"><div class="wrap">
+<h2>Lager</h2>
+<p class="note" style="margin-top:0">Fertig abgehakte Bretter kommen automatisch ins Lager. Nimmst du den Haken weg, wird das Brett wieder ausgebucht. Mit − und + kannst du von Hand korrigieren, zum Beispiel wenn du etwas verkaufst.</p>
+<div class="scroll"><table id="stt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="stcopy">Lager kopieren</button><button id="stclear">Lager leeren</button><span class="toast" id="sttoast"></span></div>
 </div></section>
 
 <section class="band" style="padding-top:0" id="annahmen"><div class="wrap">
-<h2>Annahmen dieser ersten Version</h2>
+<h2>Annahmen</h2>
 <ul class="note">
-<li>Gerechnet wird mit dem Zopfdurchmesser ohne Rinde über die volle Länge. Abholzigkeit (dickeres Fußende) bringt hier keine Zusatzware, zählt aber im Stammvolumen.</li>
+<li>Die Hauptware wird mit dem Zopfdurchmesser ohne Rinde über die volle Länge gerechnet. Kurzware nutzt das dickere Stammende: Sie liegt über der obersten Lage, und das Sägeblatt schneidet sie nur am Stammfuß. Gerechnet wird mit einem gleichmäßig dicker werdenden Stamm.</li>
 <li>Stammvolumen nach Mittendurchmesser ohne Rinde: (Zopf + Fuß) / 2.</li>
-<li>Der Stamm gilt als rund und gerade, Kern in der Mitte, ohne Krümmung und Fehler.</li>
-<li>Prismenschnitt: erst Seitenware links und rechts, dann das Prisma waagerecht auftrennen. Jede Lage wird anschließend auf die angegebenen Breiten besäumt.</li>
-<li>Die Schnitthöhen setzen voraus, dass der Stamm mit der runden Seite bzw. einer gesägten Fläche auf der Auflage liegt. Hubbereich und Fuge der Lumag BSW 76 E (50 bis 620 mm, 2,4 mm) sind voreingestellt und unter „Säge“ änderbar.</li>
-<li>Kantholz und Bohlen werden in Lagen aufgetrennt und besäumt. Der Rechner prüft beide Auflagen (flach und um 90° gedreht).</li>
+<li>Der Stamm gilt als gerade, mit dem Kern in der Mitte, ohne Krümmung und Fehler. Die Höhen gelten für einen Stamm, der mit dem Fußende aufliegt und mit waagerechtem Kern ausgerichtet ist (Zopfende unterlegt).</li>
+<li>Die Schwundzugaben sind Richtwerte für den Schwund vom frischen Holz bis zur gewählten Trocknung. Fichte, Tanne, Kiefer, Lärche und Douglasie 3 %, Ahorn und Pappel 3,5 %, Eiche und Esche 4 %, Buche 5 %. Bei technischer Trocknung wird das 1,4-fache gerechnet.</li>
+<li>Hubbereich und Fuge der Lumag BSW 76 E (50 bis 620 mm, 2,4 mm) sind voreingestellt und unter „Säge“ änderbar.</li>
+<li>Muss-Maße werden über die Stammliste der Reihe nach verteilt: Was ein Stamm schon liefert, braucht der nächste nicht mehr.</li>
 </ul>
 </div></section>
-
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const COLS=['#d98e2f','#f3cf7a','#b5523b','#8fb3ab','#c9a46b','#e9b9a0','#9c8a5e','#6f93c4','#e46f9a','#a3c46f'];
-const MACH={lumag:{name:'Lumag BSW 76 E',kerf:2.4,mxd:76,hmin:50,hmax:620,mxl:3.1}};
-const DEF={mat:'round',dz:45,df:52,rh:100,rb:200,len:3,bark:10,uebt:0,uebw:0,wane:0,minw:80,maxw:250,strat:'auto',ori:'auto',cantw:0,cnt:1,href:'bed',mach:'lumag',...MACH.lumag,
- prods:[{n:'Kantholz',t:100,w:100},{n:'Bohle',t:50,w:200},{n:'Bohle',t:50,w:150},{n:'Brett',t:24,w:150},{n:'Brett',t:24,w:100},{n:'Brett besäumt',t:24,w:0},{n:'Dachlatte',t:30,w:50}]};
-const IDS=['mat','dz','df','rh','rb','len','bark','uebt','uebw','wane','minw','maxw','strat','ori','cantw','cnt','href','mach','kerf','mxd','hmin','hmax','mxl'];
-const TXT=['mat','strat','ori','href','mach'];
-let S;
-try{S=JSON.parse(localStorage.getItem('saege2'))}catch(e){}
-if(!S||!S.prods)S=JSON.parse(JSON.stringify(DEF));
-for(const k in DEF)if(S[k]==null)S[k]=DEF[k];
-let R=null;
+const WOOD={fichte:['Fichte/Tanne',3],kiefer:['Kiefer',3],laerche:['Lärche',3],douglasie:['Douglasie',3],eiche:['Eiche',4],buche:['Buche',5],esche:['Esche',4],ahorn:['Ahorn',3.5],pappel:['Pappel',3.5],sonst:['Sonstige',3]};
+const MACH={lumag:{kerf:2.4,mxd:76,hmin:50,hmax:620,mxl:3.1}};
+const LOGF=['mat','wood','dz','df','rh','rb','len','bark','cnt'];
+const SETF=['uebt','uebw','dry','wane','short','minlen','minw','maxw','strat','ori','cantw','href','mach','kerf','mxd','hmin','hmax','mxl'];
+const TXT=new Set(['mat','wood','dry','short','strat','ori','href','mach']);
+const LOG0={mat:'round',wood:'fichte',dz:45,df:52,rh:100,rb:200,len:3,bark:10,cnt:1};
+const DEF={uebt:0,uebw:0,dry:'luft',wane:0,short:'1',minlen:1,minw:80,maxw:250,strat:'auto',ori:'auto',cantw:0,href:'bed',mach:'lumag',...MACH.lumag,
+ prods:[{n:'Kantholz',t:100,w:100},{n:'Bohle',t:50,w:200},{n:'Bohle',t:50,w:150},{n:'Brett',t:24,w:150},{n:'Brett',t:24,w:100},{n:'Brett besäumt',t:24,w:0},{n:'Dachlatte',t:30,w:50}],
+ logs:[{...LOG0}],cur:0,stock:{}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=null;
+try{S=JSON.parse(localStorage.getItem('saege3'))}catch(e){}
+if(!S||!S.prods||!S.logs){S=clone(DEF);try{const o=JSON.parse(localStorage.getItem('saege2'));if(o&&o.prods){S.prods=o.prods;['minw','maxw','strat','ori','cantw','href','mach','kerf','mxd','hmin','hmax','mxl','wane'].forEach(k=>{if(o[k]!=null)S[k]=o[k]});LOGF.forEach(k=>{if(o[k]!=null)S.logs[0][k]=o[k]})}}catch(e){}}
+for(const k in DEF)if(S[k]==null)S[k]=clone(DEF[k]);
+S.logs.forEach(l=>{for(const k in LOG0)if(l[k]==null)l[k]=LOG0[k]});
+if(!(S.cur<S.logs.length))S.cur=0;
+const LG=()=>S.logs[S.cur];
+let R=null,ALL=[];
 const f1=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const mm=x=>f1(x,Math.abs(x-Math.round(x))<1e-6?0:1);
+const lm=x=>f1(x,Math.abs(x*10-Math.round(x*10))<1e-6?1:2);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pname=p=>p.w>0?`${p.n} ${p.t}×${p.w}`:`${p.n} ${p.t}×frei`;
+const wname=w=>(WOOD[w]||WOOD.sonst)[0];
+const pctOf=lg=>(WOOD[lg.wood]||WOOD.sonst)[1]*(S.dry==='kammer'?1.4:1);
+const half=x=>Math.round(x*2)/2;
+function save(){try{localStorage.setItem('saege3',JSON.stringify(S))}catch(e){}}
 
-function fill(){IDS.forEach(k=>$(k).value=S[k]);renderProds();mode()}
-function mode(){document.body.classList.toggle('rect',S.mat==='rect');document.body.classList.toggle('round',S.mat!=='rect');
- $('mname').textContent=(S.mach==='lumag'?MACH.lumag.name:'eigene Werte')+`, Fuge ${mm(S.kerf)} mm`}
-function readIn(){IDS.forEach(k=>{const v=$(k).value;S[k]=TXT.includes(k)?v:(parseFloat(String(v).replace(',','.'))||0)});save();mode()}
-function save(){try{localStorage.setItem('saege2',JSON.stringify(S))}catch(e){}}
-
+/* ---- Eingaben ---- */
+$('wood').innerHTML=Object.entries(WOOD).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+function fill(){LOGF.forEach(k=>$(k).value=LG()[k]);SETF.forEach(k=>$(k).value=S[k]);renderProds();mode()}
+function mode(){const lg=LG();document.body.classList.toggle('rect',lg.mat==='rect');document.body.classList.toggle('round',lg.mat!=='rect');
+ $('mname').textContent=(S.mach==='lumag'?'Lumag BSW 76 E':'eigene Werte')+`, Fuge ${mm(S.kerf)} mm`;
+ const pc=pctOf(lg);$('shr').textContent=`Schwundzugabe ${f1(pc)} % (${wname(lg.wood)}): ein 24-mm-Brett wird mit ${mm(half(24*(1+pc/100)+S.uebt))} mm gesägt.`;
+ $('logsel').innerHTML=S.logs.map((l,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>Stamm ${i+1} von ${S.logs.length}: ${esc(wname(l.wood))}, ${l.mat==='rect'?`${l.rh}×${l.rb} mm`:`⌀ ${l.dz}/${l.df} cm`}, ${lm(+l.len)} m${l.cnt>1?`, ${l.cnt} Stück`:''}</option>`).join('')}
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+function readIn(k){const v=$(k).value;const val=TXT.has(k)?v:num(v);if(LOGF.includes(k))LG()[k]=val;else S[k]=val;save();mode()}
 function renderProds(){
- $('pt').tBodies[0].innerHTML=S.prods.map((p,i)=>`<tr><td><span class="sw" style="background:${COLS[i%COLS.length]}"></span></td><td><input id="pn${i}" value="${esc(p.n)}" aria-label="Bezeichnung"></td><td class="n"><input id="pd${i}" type="number" value="${p.t}" aria-label="Dicke" style="width:5em"></td><td class="n"><input id="pw${i}" type="number" value="${p.w}" aria-label="Breite" style="width:5em"></td><td class="n"><input id="pm${i}" type="number" min="0" step="1" value="${p.m||0}" aria-label="Muss-Stückzahl" style="width:4.5em"></td><td><button data-del="${i}" aria-label="Entfernen">✕</button></td></tr>`).join('');
-}
-$('pt').addEventListener('input',e=>{const m=e.target.id.match(/^p([ndwm])(\d+)$/);if(!m)return;const p=S.prods[+m[2]];const v=e.target.value;if(m[1]==='n')p.n=v;else p[{d:'t',w:'w',m:'m'}[m[1]]]=Math.max(0,Math.round((parseFloat(v)||0)*10)/10);save();schedule()});
+ $('pt').tBodies[0].innerHTML=S.prods.map((p,i)=>`<tr><td><span class="sw" style="background:${COLS[i%COLS.length]}"></span></td><td><input id="pn${i}" value="${esc(p.n)}" aria-label="Bezeichnung"></td><td class="n"><input id="pd${i}" type="number" value="${p.t}" aria-label="Dicke mm" style="width:4.6em"></td><td class="n"><input id="pw${i}" type="number" value="${p.w}" aria-label="Breite mm" style="width:4.6em"></td><td class="n"><input id="pm${i}" type="number" min="0" step="1" value="${p.m||0}" aria-label="Muss-Stückzahl" style="width:4.2em"></td><td class="n"><input id="pk${i}" type="number" min="0" max="50" step="5" value="${p.bk==null?'':p.bk}" placeholder="${S.wane}" aria-label="Baumkante %" style="width:4.2em"></td><td><button data-del="${i}" aria-label="Entfernen">✕</button></td></tr>`).join('')}
+$('pt').addEventListener('input',e=>{const m=e.target.id.match(/^p([ndwmk])(\d+)$/);if(!m)return;const p=S.prods[+m[2]];const v=e.target.value;
+ if(m[1]==='n')p.n=v;else if(m[1]==='k')p.bk=v===''?null:Math.max(0,Math.min(50,num(v)));else p[{d:'t',w:'w',m:'m'}[m[1]]]=Math.max(0,Math.round(num(v)*10)/10);save();schedule()});
 $('pt').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.prods.splice(+d,1);save();renderProds();run()});
 $('add').onclick=()=>{S.prods.push({n:'Eigenes Maß',t:30,w:120,m:1});save();renderProds();run()};
-$('reset').onclick=()=>{const keep=S.prods;S=JSON.parse(JSON.stringify(DEF));S.prods=keep;save();fill();run()};
-$('calc').onclick=()=>{readIn();run()};
-IDS.forEach(k=>$(k).addEventListener('change',()=>{
- if(k==='mach'&&$('mach').value==='lumag')Object.entries(MACH.lumag).forEach(([a,v])=>{if(a!=='name')$(a).value=v});
- if(['kerf','mxd','hmin','hmax','mxl'].includes(k))$('mach').value='custom';
- readIn();run()}));
+$('reset').onclick=()=>{const keep={prods:S.prods,logs:S.logs,cur:S.cur,stock:S.stock};S=Object.assign(clone(DEF),keep);save();fill();run()};
+$('calc').onclick=()=>run();
+[...LOGF,...SETF].forEach(k=>$(k).addEventListener('change',()=>{
+ if(k==='mach'&&$('mach').value==='lumag')Object.entries(MACH.lumag).forEach(([a,v])=>{$(a).value=v;S[a]=v});
+ if(['kerf','mxd','hmin','hmax','mxl'].includes(k))$('mach').value='custom',S.mach='custom';
+ readIn(k);if(k==='wane')renderProds();run()}));
+$('logsel').onchange=()=>{S.cur=+$('logsel').value;save();fill();run()};
 let tm;function schedule(){clearTimeout(tm);tm=setTimeout(run,350)}
 
 /* ---- Rechenkern ---- */
-function compute(opt){
- opt=opt||{};const caps=opt.caps||[];
- const rect=S.mat==='rect',k=S.kerf,uT=S.uebt,uW=S.uebw,L=S.len,wane=rect?0:S.wane/100;
- const r=rect?0:S.dz*5-S.bark,RH=S.rh,RB=S.rb;
- const prods=S.prods.map((p,i)=>({...p,i,tc:p.t+uT,wc:p.w>0?p.w+uW:0})).filter(p=>p.t>0&&p.w>=0);
- if((rect?(RH<5||RB<5):r<=20)||!prods.length)return null;
- // Muss-Maße: Zustand = Stückzahl je Muss-Maß, gedeckelt auf die Sollmenge
+function compute(lg,caps){
+ caps=caps||[];
+ const rect=lg.mat==='rect',k=S.kerf,L=+lg.len,pc=pctOf(lg)/100,uT=S.uebt,uW=S.uebw;
+ const r=rect?0:lg.dz*5-lg.bark,rF=rect?0:Math.max(r,lg.df*5-lg.bark),RH=lg.rh,RB=lg.rb;
+ const prods=S.prods.map((p,i)=>({...p,i,tc:half(p.t*(1+pc)+uT),wc:p.w>0?half(p.w*(1+pc)+uW):0,wn:(p.bk==null||p.bk==='')?S.wane/100:p.bk/100})).filter(p=>p.t>0&&p.w>=0);
+ if((rect?(RH<5||RB<5||L<=0):(r<=20||L<=0))||!prods.length)return null;
  const MI=[];caps.forEach((c,i)=>{if(c>0&&prods.some(p=>p.i===i))MI.push(i)});
  const cap=MI.map(i=>caps[i]),mul=[];let NS=1;cap.forEach((c,q)=>{mul[q]=NS;NS*=c+1});
  const dec=[];for(let s=0;s<NS;s++)dec.push(cap.map((c,q)=>Math.floor(s/mul[q])%(c+1)));
- const midx=i=>MI.indexOf(i),must=MI.length>0;
- const maxW=Math.ceil(rect?Math.max(RH,RB):2*r);
- const vol=(p,w)=>p.t*w*L/1e6, BP=10, BB=100; // BP: Vorrang beim Besäumen, BB: Bonus je Muss-Teil bis zur Sollmenge
- const mkTab=(it,boost)=>{ // Breitenpackung je Dicke (Besäumen); boost = Index des bevorzugten Muss-Maßes oder -1
+ const must=MI.length>0;
+ const maxW=Math.ceil(rect?Math.max(RH,RB):2*rF);
+ const vol=(p,w)=>p.t*w*L/1e6,BP=10,BB=100;
+ const mkTab=(it,boost)=>{ // Breitenpackung (Besäumen)
   const N=maxW+1,g=new Float64Array(N),c=new Int16Array(N).fill(-1),fw=new Int32Array(N),vv=new Float64Array(N),np=new Int16Array(N),m=MI.map(()=>new Int16Array(N));
   const val=(p,w)=>vol(p,w)-1e-7+(p.i===boost?BP:0);
   for(let x=1;x<=maxW;x++){g[x]=g[x-1];c[x]=-1;vv[x]=vv[x-1];np[x]=np[x-1];m.forEach(a=>a[x]=a[x-1]);
-   for(let j=0;j<it.length;j++){const p=it[j];let w=p.w;
-    if(p.wc<=0){w=Math.min(Math.floor((x-uW)/10)*10,Math.floor(S.maxw/10)*10);if(w<S.minw)continue}
-    const wc=w+uW;if(wc>x)continue;const rem=Math.floor(x-wc-k),ok=rem>=1;
+   for(let j=0;j<it.length;j++){const p=it[j];let w=p.w,wc=p.wc;
+    if(p.wc<=0){w=Math.min(Math.floor((x-uW)/(1+pc)/10)*10,Math.floor(S.maxw/10)*10);if(w<S.minw)continue;wc=half(w*(1+pc)+uW)}
+    if(wc>x)continue;const rem=Math.floor(x-wc-k),ok=rem>=1;
     const v=val(p,w)+(ok?g[rem]:0);
-    if(v>g[x]+1e-9){g[x]=v;c[x]=j;fw[x]=w;vv[x]=vol(p,w)+(ok?vv[rem]:0);np[x]=1+(ok?np[rem]:0);const q=midx(p.i);m.forEach((a,qq)=>a[x]=(qq===q?1:0)+(ok?a[rem]:0))}}}
+    if(v>g[x]+1e-9){g[x]=v;c[x]=j;fw[x]=w;vv[x]=vol(p,w)+(ok?vv[rem]:0);np[x]=1+(ok?np[rem]:0);const q=MI.indexOf(p.i);m.forEach((a,qq)=>a[x]=(qq===q?1:0)+(ok?a[rem]:0))}}}
   const obj=new Float64Array(N);for(let x=0;x<N;x++)obj[x]=vv[x]-1e-7*np[x];
-  const pick=x=>{x=Math.floor(x+1e-6);const out=[];while(x>0){const j=c[x];if(j<0){x--;continue}const p=it[j],w=fw[x];out.push({p,w,wc:w+uW});x=Math.floor(x-w-uW-k)}return out};
+  const pick=x=>{x=Math.floor(x+1e-6);const out=[];while(x>0){const j=c[x];if(j<0){x--;continue}const p=it[j],w=fw[x],wc=p.wc>0?p.wc:half(w*(1+pc)+uW);out.push({p,w,wc});x=Math.floor(x-wc-k)}return out};
   return{obj,m,pick};};
- const ths=[...new Set(prods.map(p=>p.tc))].sort((a,b)=>b-a);
- const tabs=ths.map(tc=>{const it=prods.filter(p=>p.tc===tc);const o=[mkTab(it,-1)];MI.forEach(i=>{if(it.some(p=>p.i===i))o.push(mkTab(it,i))});return{tc,o}});
- const circ=(lo,hi,t)=>{const o=Math.max(Math.abs(lo),Math.abs(hi))-wane*t;return o<r?2*Math.sqrt(r*r-o*o):0};
+ const keys=[...new Set(prods.map(p=>p.tc+'|'+p.wn))];
+ const tabs=keys.map(key=>{const it=prods.filter(p=>p.tc+'|'+p.wn===key);const o=[mkTab(it,-1)];MI.forEach(i=>{if(it.some(p=>p.i===i))o.push(mkTab(it,i))});return{tc:it[0].tc,wn:it[0].wn,o}}).sort((a,b)=>b.tc-a.tc);
+ const circR=RR=>(lo,hi,t,wn)=>{const o=Math.max(Math.abs(lo),Math.abs(hi))-wn*t;return o<RR?2*Math.sqrt(RR*RR-o*o):0};
+ const circ=circR(r);
  const go=(s,mv)=>{let s2=0,gain=0;const d=dec[s];for(let q=0;q<cap.length;q++){const v=Math.min(cap[q],d[q]+mv[q]);gain+=v-d[q];s2+=v*mul[q]}return[s2,gain]};
- function slice(a,b,capW,wf,mult,term){ // Lagen entlang einer Achse
+ function slice(a,b,capW,wf,mult,term){
   const st=must?.5:.1,n=Math.max(-1,Math.floor((b-a)/st+1e-9));
   const F=new Float64Array((n+2)*NS),C=new Int16Array((n+2)*NS).fill(-1);
   for(let s=0;s<NS;s++)F[(n+1)*NS+s]=term?term[s]:0;
-  const lay=(i,j)=>{const p=a+i*st,t=tabs[j].tc;if(p+t>b+1e-9)return null;const W=Math.min(capW,wf(p,p+t,t));if(W<1)return null;return{p,t,W,x:Math.floor(W+1e-6),ni:Math.min(n+1,i+Math.ceil((t+k)/st-1e-9))}};
+  const lay=(i,j)=>{const p=a+i*st,t=tabs[j].tc;if(p+t>b+1e-9)return null;const W=Math.min(capW,wf(p,p+t,t,tabs[j].wn));if(W<1)return null;return{p,t,W,x:Math.min(maxW,Math.floor(W+1e-6)),ni:Math.min(n+1,i+Math.ceil((t+k)/st-1e-9))}};
   for(let i=n;i>=0;i--){const op=[];
    for(let j=0;j<tabs.length;j++){const q=lay(i,j);if(!q)continue;tabs[j].o.forEach((T,o)=>{const ov=T.obj[q.x];if(ov>0)op.push({ch:j*8+o,v:ov*mult,mv:T.m.map(a=>a[q.x]*mult),ni:q.ni})})}
    for(let s=0;s<NS;s++){let bv=F[(i+1)*NS+s],bc=-1;
-    for(const q of op){let s2=s,gain=0;if(must){[s2,gain]=go(s,q.mv)}const v=q.v+BB*gain+F[q.ni*NS+s2];if(v>bv-1e-9){bv=v;bc=q.ch}}
+    for(const q of op){let s2=s,gain=0;if(must)[s2,gain]=go(s,q.mv);const v=q.v+BB*gain+F[q.ni*NS+s2];if(v>bv-1e-9){bv=v;bc=q.ch}}
     F[i*NS+s]=bv;C[i*NS+s]=bc}}
   const rec=s=>{const layers=[];let i=0;while(i<=n){const ch=C[i*NS+s];if(ch<0){i++;continue}const j=ch>>3,o=ch&7,q=lay(i,j),T=tabs[j].o[o];
-   layers.push({p:q.p,t:q.t,boards:T.pick(q.W)});if(must)s=go(s,T.m.map(a=>a[q.x]*mult))[0];i=q.ni}return{layers,s}};
+   layers.push({p:q.p,t:q.t,boards:T.pick(q.x)});if(must)s=go(s,T.m.map(a=>a[q.x]*mult))[0];i=q.ni}return{layers,s}};
   return{F0:F.slice(0,NS),rec};}
  const one=(a,b,capW,wf)=>{const s=slice(a,b,capW,wf,1,null);return{v:s.F0[0],main:s.rec(0).layers}};
- let A,B,vlog;
+ let A,B,vlog,best;
  if(rect){
   A={type:'flat',...one(-RH/2,RH/2,RB,()=>RB),H:RH,Wd:RB};
   B={type:'turn',...one(-RB/2,RB/2,RH,()=>RH),H:RB,Wd:RH};vlog=RH*RB*L/1e6;
-  var best=S.ori==='flat'?A:S.ori==='turn'?B:(B.v>A.v+1e-9?B:A);
+  best=S.ori==='flat'?A:S.ori==='turn'?B:(B.v>A.v+1e-9?B:A);
  }else{
   A={type:'live',...one(-r,r,1e9,circ)};
   const cant=cw=>{const h=cw/2;if(h+k>=r)return null;const m=slice(-r,r,cw,circ,1,null),sd=slice(h+k,r,1e9,circ,2,m.F0);const rs=sd.rec(0);return{type:'cant',cw,v:sd.F0[0],main:m.rec(rs.s).layers,side:rs.layers}};
   B=null;const tryc=cw=>{const c=cant(cw);if(c&&(!B||c.v>B.v+1e-9))B=c};
-  if(S.cantw>0)B=cant(S.cantw+uW);
+  const uWc=half(S.cantw*(1+pc)+uW);
+  if(S.cantw>0)B=cant(uWc);
   else if(!must)for(let cw=40;cw<2*r-2*k;cw+=5)tryc(cw);
   else{for(let cw=40;cw<2*r-2*k;cw+=20)tryc(cw);if(B){const c0=B.cw;for(let cw=c0-15;cw<=c0+15;cw+=5)if(cw!==c0&&cw>=40)tryc(cw)}}
-  var best=S.strat==='live'?A:S.strat==='cant'?(B||A):(B&&B.v>A.v+1e-9?B:A);
-  const dm=(S.dz+S.df)/2*10-2*S.bark;vlog=Math.PI/4*dm*dm*L/1e6;
+  best=S.strat==='live'?A:S.strat==='cant'?(B||A):(B&&B.v>A.v+1e-9?B:A);
+  const dm=(+lg.dz+ +lg.df)/2*10-2*lg.bark;vlog=Math.PI/4*dm*dm*L/1e6;
+  // Kurzware aus dem dicken Stammende
+  if(S.short==='1'&&rF>r+5){let bx=null;
+   const topOf=(ls,d)=>ls&&ls.length?Math.max(...ls.map(l=>l.p+l.t)):d;
+   const bvol=ls=>ls.reduce((a,l)=>a+l.boards.reduce((b,d)=>b+d.p.t*d.w,0),0);
+   for(let Ls=Math.max(.5,S.minlen);Ls<=L-.25+1e-9;Ls+=.25){const rS=(lg.df-(lg.df-lg.dz)*Ls/L)*5-lg.bark;if(rS<r+5)continue;const cS=circR(rS);const ex={Ls,main:[],side:[]};
+    if(best.type==='live'){const a=topOf(best.main,-r)+k;if(a<rS)ex.main=slice(a,rS,1e9,cS,1,null).rec(0).layers}
+    else{const a=topOf(best.side,best.cw/2)+k;if(a<rS)ex.side=slice(a,rS,1e9,cS,1,null).rec(0).layers;const a2=topOf(best.main,-r)+k;if(a2<rS)ex.main=slice(a2,rS,best.cw,cS,1,null).rec(0).layers}
+    ex.v=(bvol(ex.main)+2*bvol(ex.side))*Ls;if(ex.v>0&&(!bx||ex.v>bx.v+1e-9))bx=ex}
+   if(bx){const tag=ls=>ls.forEach(l=>{l.short=bx.Ls;l.boards=l.boards.map(d=>({...d,len:bx.Ls}))});tag(bx.main);tag(bx.side);
+    best={...best,main:best.main.concat(bx.main),side:best.side?best.side.concat(bx.side):undefined,Ls:bx.Ls}}}
  }
- return{rect,r,k,L,best,A,B,vlog};
+ return{rect,r,rF,k,L,best,A,B,vlog,lg};
 }
-function stats(res,plan){
- const bs=[];const add=(ls)=>ls.forEach(l=>l.boards.forEach(b=>bs.push(b)));
- add(plan.main);if(plan.side){add(plan.side);add(plan.side)}
- const vol=bs.reduce((s,b)=>s+b.p.t*b.w*res.L/1e6,0);
- return{bs,vol,yld:vol/res.vlog};
-}
-/* Schnittfolge. Koordinaten ab Mitte; base = Abstand Mitte bis Auflage */
+/* Lage jedes Bretts im Querschnitt */
+function place(Rx,plan){plan=plan||Rx.best;const k=Rx.k,out=[];
+ const cls=(o,part,l)=>{if(Rx.rect)return'';if(o.x0<0&&o.x1>0&&o.y0<0&&o.y1>0)return'K';if(part!=='m'||l.short)return'S';if(plan.type==='live'&&Math.min(Math.abs(o.y0),Math.abs(o.y1))>Rx.r*.55)return'S';return'M'};
+ const tot=l=>l.boards.reduce((a,c)=>a+c.wc,0)+k*(l.boards.length-1);
+ plan.main.forEach((l,li)=>{let x=-tot(l)/2;l.boards.forEach((bd,j)=>{const o={bd,l,key:'m:'+li,id:'m:'+li+':'+j,x0:x,y0:l.p,x1:x+bd.wc,y1:l.p+l.t};o.c=cls(o,'m',l);out.push(o);x+=bd.wc+k})});
+ if(plan.side)['s1','s2'].forEach(pt=>{const sg=pt==='s1'?1:-1;plan.side.forEach((l,li)=>{let y=-tot(l)/2;l.boards.forEach((bd,j)=>{const x0=sg>0?l.p:-(l.p+l.t);const o={bd,l,key:pt+':'+li,id:pt+':'+li+':'+j,x0,y0:y,x1:x0+l.t,y1:y+bd.wc};o.c=cls(o,pt,l);out.push(o);y+=bd.wc+k})})});
+ return out}
+function stats(Rx,plan){const bs=place(Rx,plan).map(o=>o.bd);const vol=bs.reduce((s,b)=>s+b.p.t*b.w*(b.len||Rx.L)/1e6,0);return{bs,vol,yld:vol/Rx.vlog}}
+const CACHE=new Map();
+function getPlan(lg,caps){
+ caps=caps.slice();const ns=()=>caps.reduce((a,c)=>a*(c+1),1);
+ while(ns()>500){let q=0;caps.forEach((c,i)=>{if(c>caps[q])q=i});caps[q]--}
+ const key=JSON.stringify([lg,caps,S.prods,SETF.map(k=>S[k])]);
+ if(CACHE.has(key))return CACHE.get(key);
+ const res=compute(lg,caps);if(CACHE.size>60)CACHE.delete(CACHE.keys().next().value);CACHE.set(key,res);return res}
+const mustCount=Rx=>{const c=S.prods.map(()=>0);place(Rx).forEach(o=>{if(!o.bd.len)c[o.bd.p.i]++});return c};
+
+/* ---- Schnittfolge ---- */
 function seqFor(layers,top,base,bottom,stopAt,k,part){
  const out=[];let s=top;const L=[...layers].sort((a,b)=>b.p-a.p);
- L.forEach((l,i)=>{const tp=l.p+l.t;
+ L.forEach((l,i)=>{const tp=l.p+l.t,key=part+':'+layers.indexOf(l);
   if(s>tp+.2)out.push({c:tp,base,txt:i===0&&!R.rect?'Schwarte abnehmen':'Abfallstreifen abnehmen'});
-  if(l.p<=bottom+.01){out.push({txt:`Letzte Lage ${mm(l.t-S.uebt)} mm liegt auf der Auflage, kein Schnitt nötig`,l,info:1,key:part+':'+layers.indexOf(l)});s=bottom;return}
-  out.push({c:l.p-k,base,txt:`Lage ${mm(l.t-S.uebt)} mm abnehmen`,l,key:part+':'+layers.indexOf(l)});s=l.p-k;});
+  if(l.p<=bottom+.01){out.push({txt:'',l,info:1,key});s=bottom;return}
+  out.push({c:l.p-k,base,l,key});s=l.p-k;});
  if(stopAt!=null&&s>stopAt+.2)out.push({c:stopAt,base,txt:'Prismenfläche anschneiden'});
- return out;
-}
+ return out}
 function buildSeq(){
- const b=R.best,r=R.r,k=R.k,out=[];
+ const b=R.best,r=R.r,rF=R.rF,k=R.k,out=[];
  if(R.rect){out.push({txt:b.type==='turn'?'Werkstück um 90° drehen und auflegen':'Werkstück flach auflegen',st:1});out.push(...seqFor(b.main,b.H/2,b.H/2,-b.H/2,null,k,'m'))}
- else if(b.type==='live'){out.push({txt:'Stamm auflegen, Kern waagerecht ausrichten',st:1});out.push(...seqFor(b.main,r,r,-r,null,k,'m'))}
+ else if(b.type==='live'){out.push({txt:rF>r+1?'Stamm auflegen, Zopfende unterlegen bis der Kern waagerecht liegt':'Stamm auflegen, Kern waagerecht ausrichten',st:1});out.push(...seqFor(b.main,rF,rF,-rF,null,k,'m'))}
  else{const h=b.cw/2;
-  out.push({txt:'Seite 1: Stamm auflegen',st:1});out.push(...seqFor(b.side,r,r,-r,h,k,'s1'));
-  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1});out.push(...seqFor(b.side,r,h,-h,h,k,'s2'));
-  out.push({txt:`Prisma ${mm(b.cw-S.uebw)} mm: um 90° drehen, auftrennen`,st:1});const m=seqFor(b.main,r,r,-r,null,k,'m');m.forEach(x=>x.cant=1);out.push(...m);}
+  out.push({txt:'Seite 1: Stamm auflegen, Kern waagerecht',st:1});out.push(...seqFor(b.side,rF,rF,-rF,h,k,'s1'));
+  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1});out.push(...seqFor(b.side,rF,h,-h,h,k,'s2'));
+  out.push({txt:`Prisma ${mm(b.cw)} mm: um 90° drehen, auftrennen`,st:1});const m=seqFor(b.main,rF,rF,-rF,null,k,'m');m.forEach(x=>x.cant=1);out.push(...m)}
  out.forEach(x=>{if(x.c!=null){x.bed=x.c+x.base;x.bad=x.bed<S.hmin-.01||x.bed>S.hmax+.01}});
- return out;
-}
-/* Muss-Maße: Sollmenge je Maß wird im Schnittbild fest eingeplant, der Rest nach Ausbeute */
-function solve(){
- const n=Math.max(1,Math.round(S.cnt));const req=S.prods.map(p=>Math.ceil((p.m||0)/n));
- const caps=req.slice();const ns=()=>caps.reduce((a,c)=>a*(c+1),1);
- while(ns()>500){let q=0;caps.forEach((c,i)=>{if(c>caps[q])q=i});caps[q]--}
- const res=compute({caps});if(!res)return null;
- const cnt=S.prods.map(()=>0);stats(res,res.best).bs.forEach(b=>cnt[b.p.i]++);
- res.req=req;res.cnt=cnt;return res;
-}
+ return out}
+
+/* ---- Fortschritt, Lager ---- */
+let cur=0,done=new Set(),manual=new Set(),booked=new Set(),sig='',noEdge=new Set();
+let PG={};try{PG=JSON.parse(localStorage.getItem('saegeplan2'))||{}}catch(e){}
+function keep(){PG[sig]={done:[...done],manual:[...manual],booked:[...booked],cur,t:Date.now()};const ks=Object.keys(PG);if(ks.length>30)ks.sort((a,b)=>PG[a].t-PG[b].t).slice(0,ks.length-30).forEach(x=>delete PG[x]);try{localStorage.setItem('saegeplan2',JSON.stringify(PG))}catch(e){}}
+function status(){const sawn=new Set(),fin=new Set();if(R&&R.plan)done.forEach(i=>{const q=R.plan[i];if(!q||!q.key)return;if(q.kind==='edge')fin.add(q.key);else{sawn.add(q.key);if(noEdge.has(q.key))fin.add(q.key)}});return{sawn,fin}}
+const skey=o=>[R.lg.wood,o.bd.p.n,o.bd.p.t,o.bd.w,o.bd.len||R.L].join('|');
+function book(){const ST=status(),F=new Set(),by={};R.places.forEach(o=>{by[o.id]=o;if(ST.fin.has(o.key)||manual.has(o.id))F.add(o.id)});
+ const chg=(o,d)=>{const k=skey(o);const e=S.stock[k]||(S.stock[k]={wood:R.lg.wood,n:o.bd.p.n,t:o.bd.p.t,w:o.bd.w,len:o.bd.len||R.L,c:0});e.c+=d;if(e.c<=0)delete S.stock[k]};
+ F.forEach(id=>{if(!booked.has(id)){chg(by[id],1);booked.add(id)}});
+ [...booked].forEach(id=>{if(!F.has(id)){if(by[id])chg(by[id],-1);booked.delete(id)}});save();return F}
+
+/* ---- Ausgabe ---- */
 function run(){
- R=solve();
- if(!R){$('k1').textContent='–';$('svg').innerHTML='';$('plt').tBodies[0].innerHTML='<tr><td></td><td>Bitte Maße und mindestens ein Sortiment eingeben.</td></tr>';$('warn').textContent='';return}
- const st=stats(R,R.best);R.st=st;
- $('k1').textContent=f1(st.yld*100)+' %';
- $('k2').textContent=f1(st.vol,3)+' m³';
- $('k3').textContent=f1(Math.max(0,R.vlog-st.vol),3)+' m³';
- const seq=buildSeq();R.seq=seq;
- $('k4').textContent=st.bs.length+' / '+seq.filter(x=>x.c!=null).length;
+ const rem=S.prods.map(p=>p.m||0);ALL=[];
+ S.logs.forEach(lg=>{const n=Math.max(1,Math.round(lg.cnt));const caps=rem.map(x=>Math.max(0,Math.ceil(x/n)));const Rx=getPlan(lg,caps);ALL.push(Rx);if(!Rx)return;Rx.caps=caps;const c=mustCount(Rx);Rx.mc=c;c.forEach((v,j)=>rem[j]-=v*n)});
+ R=ALL[S.cur];
+ renderLogs(rem);
+ if(!R){$('k1').textContent='–';$('svg').innerHTML='';$('plt').tBodies[0].innerHTML='<tr><td></td><td colspan="4">Bitte Maße und mindestens ein Sortiment eingeben.</td></tr>';$('warn').textContent='';return}
+ R.places=place(R);
+ const st=stats(R);R.st=st;R.n=Math.max(1,Math.round(R.lg.cnt));
+ $('k1').textContent=f1(st.yld*100)+' %';$('k2').textContent=f1(st.vol,3)+' m³';$('k3').textContent=f1(Math.max(0,R.vlog-st.vol),3)+' m³';
+ const seq=buildSeq();R.seq=seq;$('k4').textContent=st.bs.length+' / '+seq.filter(x=>x.c!=null).length;
  const sA=stats(R,R.A),sB=R.B?stats(R,R.B):null;
  $('cmp').innerHTML=(R.rect?`Wie eingegeben: <b>${f1(sA.yld*100)} %</b> · Um 90° gedreht: <b>${f1(sB.yld*100)} %</b> · Werkstück ${f1(R.vlog,3)} m³`
-  :`Scharfschnitt: <b>${f1(sA.yld*100)} %</b> · `+(sB?`Prismenschnitt (Prisma ${mm(R.B.cw-S.uebw)} mm): <b>${f1(sB.yld*100)} %</b>`:'Prismenschnitt nicht möglich')+` · Stamm ${f1(R.vlog,3)} m³`);
- const n=Math.max(1,Math.round(S.cnt));
- const agg={};st.bs.forEach(b=>{const key=b.p.i+'|'+b.w;(agg[key]=agg[key]||{p:b.p,w:b.w,c:0}).c++});
- const rows=Object.values(agg).sort((a,b)=>b.p.t-a.p.t||b.w-a.w);R.rows=rows;
- R.n=n;
+  :`Scharfschnitt: <b>${f1(sA.yld*100)} %</b> · `+(sB?`Prismenschnitt (${mm(R.B.cw)} mm): <b>${f1(sB.yld*100)} %</b>`:'Prismenschnitt nicht möglich')+(R.best.Ls?` · mit Kurzware ${lm(R.best.Ls)} m: <b>${f1(st.yld*100)} %</b>`:'')+` · Stamm ${f1(R.vlog,3)} m³`);
  const used=[...new Set(st.bs.map(b=>b.p.i))];
  $('leg').innerHTML=used.map(i=>`<span><i style="background:${COLS[i%COLS.length]}"></i>${esc(pname(S.prods[i]))}</span>`).join('');
  const mid=S.href==='mid';
- $('hnote').textContent=mid?'Maß = Abstand der Blattunterkante zur Mitte des Werkstücks (+ oben, − unten). Die Fuge liegt über dieser Linie.':'Maß = Blattunterkante über Auflage, wie an der Höhenanzeige. Die Fuge liegt über dieser Höhe. Rot = außerhalb des Hubbereichs der Säge.';
+ $('hnote').textContent=mid?'Maß = Abstand der Blattunterkante zur Mitte (+ oben, − unten). Die Fuge liegt über dieser Linie.':'Maß = Blattunterkante über Auflage, wie an der Höhenanzeige. Die Fuge liegt über dieser Höhe. Rot = außerhalb des Hubbereichs der Säge.';
  buildPlan(seq);
- const w=[];
- if(!R.rect&&S.mxd>0&&S.dz>S.mxd)w.push(`Zopf ${S.dz} cm ist größer als der max. Durchmesser der Säge (${S.mxd} cm).`);
- if(S.mxl>0&&S.len>S.mxl)w.push(`Länge ${f1(S.len)} m ist länger als die Schiene (${f1(S.mxl)} m). Verlängerung nötig.`);
+ const w=[],lg=R.lg;
+ if(!R.rect&&S.mxd>0&&Math.max(lg.dz,lg.df)>S.mxd)w.push(`Stamm ⌀ ${Math.max(lg.dz,lg.df)} cm ist dicker als der max. Durchmesser der Säge (${S.mxd} cm).`);
+ if(S.mxl>0&&lg.len>S.mxl)w.push(`Länge ${lm(+lg.len)} m ist länger als die Schiene (${lm(S.mxl)} m). Verlängerung nötig.`);
+ S.prods.forEach((p,i)=>{if(rem[i]>0)w.push(`Muss-Maß ${pname(p)}: in der ganzen Stammliste fehlen noch ${rem[i]} Stück.`)});
  const bad=seq.filter(x=>x.bad);
- S.prods.forEach((p,i)=>{if(R.req[i]>R.cnt[i])w.push(`Muss-Maß ${pname(p)}: nur ${R.cnt[i]} von ${R.req[i]} Stück pro ${R.rect?'Werkstück':'Stamm'} möglich.`)});
  if(bad.length)w.push(`${bad.length} Schnitt${bad.length>1?'e liegen':' liegt'} außerhalb des Hubs ${mm(S.hmin)}–${mm(S.hmax)} mm. Werkstück unterlegen oder Rest drehen.`);
  $('warn').textContent=w.join(' ');
- draw();
+ $('pinfo').textContent=`Stamm ${S.cur+1}: ${wname(lg.wood)}, ${R.rect?`${lg.rh}×${lg.rb} mm`:`Zopf ${lg.dz} cm, Fuß ${lg.df} cm`}, ${lm(+lg.len)} m, ${R.n} Stück · Fuge ${mm(S.kerf)} mm · Ausbeute ${f1(st.yld*100)} % · ${new Date().toLocaleDateString('de-DE')}`;
 }
+function renderList(){
+ const n=R.n,ST=status();const agg={};let fd=0;
+ R.places.forEach(o=>{const len=o.bd.len||R.L,key=o.bd.p.i+'|'+o.bd.w+'|'+len;const a=(agg[key]=agg[key]||{p:o.bd.p,w:o.bd.w,len,c:0,d:0,K:0,M:0,S:0});a.c++;if(o.c)a[o.c]++;if(ST.fin.has(o.key)||manual.has(o.id)){a.d++;fd++}});
+ const rows=Object.values(agg).sort((a,b)=>b.len-a.len||b.p.t-a.p.t||b.w-a.w);R.rows=rows;
+ $('ct').tBodies[0].innerHTML=rows.map(a=>{const v=a.c*n*a.p.t*a.w*a.len/1e6;const lage=['K','M','S'].filter(x=>a[x]).map(x=>a[x]+'×'+x).join(' ');
+  return`<tr class="${a.d>=a.c?'done':''}"><td><i class="dot" style="background:${COLS[a.p.i%COLS.length]}"></i>${esc(a.p.n)}${R.caps&&R.caps[a.p.i]>0&&a.len===R.L?' <b class="must">Muss</b>':''}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${lm(a.len)}</td><td class="n">${a.c*n}</td><td class="n">${f1(v,3)}</td><td>${lage}</td><td class="n">${a.d} / ${a.c}</td></tr>`}).join('')+
+  `<tr><td><b>Summe${n>1?` (${n} Stück)`:''}</b></td><td></td><td></td><td class="n"><b>${R.st.bs.length*n}</b></td><td class="n"><b>${f1(R.st.vol*n,3)}</b></td><td></td><td class="n"><b>${fd} / ${R.st.bs.length}</b></td></tr>`}
+function renderLogs(rem){
+ $('lt').tBodies[0].innerHTML=S.logs.map((l,i)=>{const Rx=ALL[i],st=Rx?stats(Rx):null,n=Math.max(1,Math.round(l.cnt));
+  return`<tr class="${i===S.cur?'cur':''}"><td class="n">${i+1}</td><td>${esc(wname(l.wood))}</td><td>${l.mat==='rect'?`Kantholz ${l.rh}×${l.rb} mm`:`Zopf ${l.dz} / Fuß ${l.df} cm`}</td><td class="n">${lm(+l.len)}</td><td class="n">${n}</td><td class="n">${st?f1(st.yld*100)+' %':'–'}</td><td class="n">${st?f1(st.vol*n,3):'–'}</td><td class="nw"><button data-lsel="${i}">Bearbeiten</button> <button data-ldel="${i}" aria-label="Stamm entfernen" ${S.logs.length<2?'disabled':''}>✕</button></td></tr>`}).join('');
+ const agg={};let vs=0,vl=0;
+ S.logs.forEach((l,i)=>{const Rx=ALL[i];if(!Rx)return;const n=Math.max(1,Math.round(l.cnt));vl+=Rx.vlog*n;place(Rx).forEach(o=>{const len=o.bd.len||Rx.L,key=[l.wood,o.bd.p.n,o.bd.p.t,o.bd.w,len].join('|');const a=(agg[key]=agg[key]||{wood:l.wood,p:o.bd.p,w:o.bd.w,len,c:0});a.c+=n;vs+=o.bd.p.t*o.bd.w*len/1e6*n})});
+ const rows=Object.values(agg).sort((a,b)=>a.wood.localeCompare(b.wood)||b.len-a.len||b.p.t-a.p.t||b.w-a.w);
+ $('tt').tBodies[0].innerHTML=rows.map(a=>`<tr><td>${esc(wname(a.wood))}</td><td>${esc(a.p.n)}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${lm(a.len)}</td><td class="n">${a.c}</td><td class="n">${f1(a.c*a.p.t*a.w*a.len/1e6,3)}</td></tr>`).join('')+
+  `<tr><td colspan="4"><b>Summe</b></td><td class="n"><b>${rows.reduce((s,a)=>s+a.c,0)}</b></td><td class="n"><b>${f1(vs,3)}</b></td></tr>`;
+ const mu=S.prods.map((p,i)=>p.m>0?`${pname(p)}: ${p.m-Math.max(0,rem[i])} von ${p.m}`:'').filter(Boolean);
+ $('tnote').textContent=`Rundholz ${f1(vl,3)} m³, Schnittholz ${f1(vs,3)} m³, Ausbeute ${vl?f1(vs/vl*100):'–'} %.`+(mu.length?' Muss-Maße geplant: '+mu.join(', ')+'.':'')}
+$('lt').addEventListener('click',e=>{const s=e.target.dataset.lsel,d=e.target.dataset.ldel;
+ if(s!=null){S.cur=+s;save();fill();run();window.scrollTo({top:0,behavior:'smooth'})}
+ if(d!=null&&S.logs.length>1){S.logs.splice(+d,1);if(S.cur>=S.logs.length)S.cur=S.logs.length-1;save();fill();run()}});
+$('logadd').onclick=()=>{S.logs.push({...LOG0,wood:LG().wood});S.cur=S.logs.length-1;save();fill();run();window.scrollTo({top:0,behavior:'smooth'})};
+$('logdup').onclick=()=>{S.logs.push({...LG()});S.cur=S.logs.length-1;save();fill();run()};
+function renderStock(){
+ const es=Object.entries(S.stock).sort((a,b)=>a[1].wood.localeCompare(b[1].wood)||b[1].len-a[1].len||b[1].t-a[1].t||b[1].w-a[1].w);
+ const v=e=>e.c*e.t*e.w*e.len/1e6;
+ $('stt').tBodies[0].innerHTML=es.length?es.map(([k,e])=>`<tr><td>${esc(wname(e.wood))}</td><td>${esc(e.n)}</td><td class="n">${e.t}×${e.w}</td><td class="n">${lm(e.len)}</td><td class="n">${e.c}</td><td class="n">${f1(v(e),3)}</td><td class="nw"><button data-sk="${esc(k)}" data-op="-1" aria-label="Eins weniger">−</button> <button data-sk="${esc(k)}" data-op="1" aria-label="Eins mehr">+</button></td></tr>`).join('')+
+  `<tr><td colspan="4"><b>Summe</b></td><td class="n"><b>${es.reduce((s,[,e])=>s+e.c,0)}</b></td><td class="n"><b>${f1(es.reduce((s,[,e])=>s+v(e),0),3)}</b></td><td></td></tr>`
+  :'<tr><td colspan="7">Noch nichts im Lager. Hake im Schnittplan fertige Schritte ab.</td></tr>'}
+$('stt').addEventListener('click',e=>{const k=e.target.dataset.sk;if(k==null)return;const en=S.stock[k];if(!en)return;en.c+=+e.target.dataset.op;if(en.c<=0)delete S.stock[k];save();renderStock()});
+$('stcopy').onclick=async()=>{const t=['Holzart\tSortiment\tMaß mm\tLänge m\tStück\tm³',...Object.values(S.stock).map(e=>[wname(e.wood),e.n,e.t+'×'+e.w,lm(e.len),e.c,f1(e.c*e.t*e.w*e.len/1e6,3)].join('\t'))].join('\n');
+ try{await navigator.clipboard.writeText(t);$('sttoast').textContent='Kopiert.'}catch(e){$('sttoast').textContent='Kopieren nicht erlaubt.'}};
+let clr=0;$('stclear').onclick=()=>{if(!clr){clr=1;$('stclear').textContent='Wirklich leeren?';setTimeout(()=>{clr=0;$('stclear').textContent='Lager leeren'},4000);return}S.stock={};booked=new Set();keep();save();clr=0;$('stclear').textContent='Lager leeren';renderStock()};
+
 /* ---- Zeichnung ---- */
-const s=$('svg');
+const svg=$('svg');
 function draw(){
- if(!R)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
- const b=R.best,cx=W/2,cy=H/2;let g='';
- let sc;
- if(R.rect){sc=Math.min(W*.9/b.Wd,H*.85/b.H);}else{const rb=S.dz*5;sc=Math.min(W,H)*0.46/rb}
+ if(!R||!R.places)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const b=R.best,cx=W/2,cy=H/2,lg=R.lg;let g='';let sc;
+ const rOut=R.rect?0:Math.max(lg.dz,lg.df)*5;
+ if(R.rect)sc=Math.min(W*.9/b.Wd,H*.85/b.H);else sc=Math.min(W,H)*0.46/rOut;
  const X=x=>cx+x*sc,Y=y=>cy-y*sc;
  if(R.rect){
   g+=`<rect x="${X(-b.Wd/2)+6}" y="${Y(b.H/2)+6}" width="${b.Wd*sc}" height="${b.H*sc}" fill="#00000055"/>`;
   g+=`<rect x="${X(-b.Wd/2)}" y="${Y(b.H/2)}" width="${b.Wd*sc}" height="${b.H*sc}" fill="#d9ac6b" stroke="#3d2616" stroke-width="2"/>`;
  }else{
-  const rb=S.dz*5,r=R.r;
+  const r=R.r,rz=lg.dz*5;
   g+=`<defs><radialGradient id="wd"><stop offset="0" stop-color="#f1d3a1"/><stop offset="1" stop-color="#d9ac6b"/></radialGradient></defs>`;
-  g+=`<ellipse cx="${cx+6}" cy="${cy+rb*sc+10}" rx="${rb*sc*.9}" ry="10" fill="#00000055"/>`;
-  g+=`<circle cx="${cx}" cy="${cy}" r="${rb*sc}" fill="#5b3a24" stroke="#3d2616" stroke-width="2"/>`;
+  g+=`<ellipse cx="${cx+6}" cy="${cy+rOut*sc+10}" rx="${rOut*sc*.9}" ry="10" fill="#00000055"/>`;
+  if(R.rF>r+1)g+=`<circle cx="${cx}" cy="${cy}" r="${rOut*sc}" fill="#5b3a2455" stroke="#cdbba3" stroke-dasharray="5 4"/><circle cx="${cx}" cy="${cy}" r="${R.rF*sc}" fill="#e2c08f55"/>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="${rz*sc}" fill="#5b3a24" stroke="#3d2616" stroke-width="2"/>`;
   g+=`<circle cx="${cx}" cy="${cy}" r="${r*sc}" fill="url(#wd)"/>`;
   for(let q=r/9;q<r;q+=r/9)g+=`<circle cx="${cx}" cy="${cy}" r="${q*sc}" fill="none" stroke="#b98a4c" stroke-opacity=".45"/>`;
  }
- const ST=status();const rect=(x0,y0,x1,y1,bd,key,id)=>{const w=(x1-x0)*sc,h=(y1-y0)*sc;const fin=ST.fin.has(key)||manual.has(id),sawn=ST.sawn.has(key);let t=`<g data-id="${id}" style="cursor:pointer"><rect x="${X(x0)}" y="${Y(y1)}" width="${w}" height="${h}" fill="${fin?'#6f6152':COLS[bd.p.i%COLS.length]}" fill-opacity="${sawn&&!fin?.55:1}" stroke="#2a1d14" stroke-width="1"/>`;
-  if(fin)t+=`<path d="M${X(x0)} ${Y(y1)}L${X(x1)} ${Y(y0)}M${X(x0)} ${Y(y0)}L${X(x1)} ${Y(y1)}" stroke="#1b120b" stroke-width="2"/>`;
+ const ST=status();
+ R.places.forEach(o=>{const bd=o.bd,w=(o.x1-o.x0)*sc,h=(o.y1-o.y0)*sc;const fin=ST.fin.has(o.key)||manual.has(o.id),sawn=ST.sawn.has(o.key);
+  let t=`<g data-id="${o.id}" style="cursor:pointer"><rect x="${X(o.x0)}" y="${Y(o.y1)}" width="${w}" height="${h}" fill="${fin?'#6f6152':COLS[bd.p.i%COLS.length]}" fill-opacity="${sawn&&!fin?.55:bd.len?.8:1}" stroke="${o.c==='K'?'#ff5a1f':'#2a1d14'}" stroke-width="${o.c==='K'?2:1}" ${bd.len?'stroke-dasharray="5 3"':''}/>`;
+  if(fin)t+=`<path d="M${X(o.x0)} ${Y(o.y1)}L${X(o.x1)} ${Y(o.y0)}M${X(o.x0)} ${Y(o.y0)}L${X(o.x1)} ${Y(o.y1)}" stroke="#1b120b" stroke-width="2"/>`;
   const lab=`${bd.p.t}×${bd.w}`,lw=lab.length*7.2;
-  if(w>lw+6&&h>18)t+=`<text x="${X((x0+x1)/2)}" y="${Y((y0+y1)/2)+5}" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
-  else if(h>lw+6&&w>18)t+=`<text transform="translate(${X((x0+x1)/2)+5},${Y((y0+y1)/2)}) rotate(-90)" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
-  return t+'</g>'};
- const hor=(ls,pt)=>ls.forEach((l,li)=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let x=-tot/2;l.boards.forEach((bd,j)=>{g+=rect(x,l.p,x+bd.wc,l.p+l.t,bd,pt+':'+li,pt+':'+li+':'+j);x+=bd.wc+R.k})});
- const ver=(ls,sgn,pt)=>ls.forEach((l,li)=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let y=-tot/2;l.boards.forEach((bd,j)=>{const x0=sgn>0?l.p:-(l.p+l.t);g+=rect(x0,y,x0+l.t,y+bd.wc,bd,pt+':'+li,pt+':'+li+':'+j);y+=bd.wc+R.k})});
- hor(b.main,'m');
- if(b.type==='cant'){const r=R.r;ver(b.side,1,'s1');ver(b.side,-1,'s2');
-  const h=b.cw/2,hh=Math.sqrt(Math.max(0,r*r-h*h));
-  g+=`<path d="M${X(-h)} ${Y(hh)}V${Y(-hh)}M${X(h)} ${Y(hh)}V${Y(-hh)}" stroke="#ff5a1f" stroke-width="2" stroke-dasharray="6 4"/>`;
-  g+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#5b3a24"/>`;}
- g+=`<text x="14" y="${H-14}" fill="#cdbba3">${R.rect?`Querschnitt ${mm(S.rh)}×${mm(S.rb)} mm${b.type==='turn'?', um 90° gedreht':''}`:`Zopf ⌀ ${S.dz} cm · ohne Rinde ${mm(2*R.r)} mm`}</text>`;
- s.innerHTML=g;
-}
-const ro=new ResizeObserver(draw);ro.observe(s);
-s.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(!g||!R)return;const id=g.dataset.id;manual.has(id)?manual.delete(id):manual.add(id);keep();draw();renderList()});
-$('copy').onclick=async()=>{if(!R||!R.plan)return;const n=Math.max(1,Math.round(S.cnt));const mid=S.href==='mid';
- const head=R.rect?`Schnittplan (${n} Stück, ${S.rh}×${S.rb} mm, ${S.len} m)`:`Schnittplan (${n} Stamm, Zopf ${S.dz} cm, ${S.len} m)`;
- const txt=[head,`Höhen ${mid?'ab Mitte':'über Auflage'}, Fuge ${mm(S.kerf)} mm, Ausbeute ${f1(R.st.yld*100)} %`,'',...R.plan.map(q=>q.kind==='turn'?'\n# '+q.txt:`${q.nr}. ${q.txt}${q.x?'  bei '+hTxt(q.x)+' mm':''}${q.det?'  ('+q.det+')':''}  -> ${q.res}`),'','Schnittliste:',...R.rows.map(a=>`${pname(a.p).replace('frei',a.w)}\t${a.c*n} Stk`)].join('\n');
- try{await navigator.clipboard.writeText(txt);$('toast').textContent='Kopiert.'}catch(e){$('toast').textContent='Kopieren nicht erlaubt.'}};
-/* ---- Schnittplan ---- */
-let cur=0,done=new Set(),sig='',manual=new Set(),noEdge=new Set();
-function keep(){try{localStorage.setItem('saegeplan',JSON.stringify({sig,done:[...done],manual:[...manual],cur}))}catch(e){}}
-function status(){const sawn=new Set(),fin=new Set();if(R&&R.plan)done.forEach(i=>{const q=R.plan[i];if(!q||!q.key)return;if(q.kind==='edge')fin.add(q.key);else{sawn.add(q.key);if(noEdge.has(q.key))fin.add(q.key)}});return{sawn,fin}}
-function allBoards(){const b=R.best,out=[];const f=(ls,pt)=>ls.forEach((l,li)=>l.boards.forEach((bd,j)=>out.push({bd,key:pt+':'+li,id:pt+':'+li+':'+j})));f(b.main,'m');if(b.side){f(b.side,'s1');f(b.side,'s2')}return out}
-function renderList(){const n=R.n,st=R.st,S2=status();const agg={};let fd=0;allBoards().forEach(o=>{const key=o.bd.p.i+'|'+o.bd.w;const a=(agg[key]=agg[key]||{p:o.bd.p,w:o.bd.w,c:0,d:0});a.c++;if(S2.fin.has(o.key)||manual.has(o.id)){a.d++;fd++}});
- const rows=Object.values(agg).sort((a,b)=>b.p.t-a.p.t||b.w-a.w);
- $('ct').tBodies[0].innerHTML=rows.map(a=>{const v=a.c*n*a.p.t*a.w*R.L/1e6;return`<tr class="${a.d>=a.c?'done':''}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${COLS[a.p.i%COLS.length]}"></i>${esc(a.p.n)}${R.req[a.p.i]>0?' <b class="must">Muss</b>':''}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${a.c*n}</td><td class="n">${f1(v,3)}</td><td class="n">${a.d} / ${a.c}</td></tr>`}).join('')+
-  `<tr><td><b>Summe${n>1?` (${n} Stück)`:''}</b></td><td></td><td class="n"><b>${st.bs.length*n}</b></td><td class="n"><b>${f1(st.vol*n,3)}</b></td><td class="n"><b>${fd} / ${st.bs.length}</b></td></tr>`;}
+  if(w>lw+6&&h>18)t+=`<text x="${X((o.x0+o.x1)/2)}" y="${Y((o.y0+o.y1)/2)+5}" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
+  else if(h>lw+6&&w>18)t+=`<text transform="translate(${X((o.x0+o.x1)/2)+5},${Y((o.y0+o.y1)/2)}) rotate(-90)" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
+  g+=t+'</g>'});
+ if(b.type==='cant'){const r=R.r,h=b.cw/2,hh=Math.sqrt(Math.max(0,r*r-h*h));
+  g+=`<path d="M${X(-h)} ${Y(hh)}V${Y(-hh)}M${X(h)} ${Y(hh)}V${Y(-hh)}" stroke="#ff5a1f" stroke-width="2" stroke-dasharray="6 4"/>`}
+ if(!R.rect)g+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#5b3a24"/>`;
+ g+=`<text x="14" y="${H-14}" fill="#cdbba3">${R.rect?`Querschnitt ${mm(lg.rh)}×${mm(lg.rb)} mm${b.type==='turn'?', um 90° gedreht':''}`:`Zopf ⌀ ${lg.dz} cm`+(R.rF>R.r+1?` · Fuß ⌀ ${lg.df} cm (gestrichelt)`:'')}</text>`;
+ svg.innerHTML=g}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(!g||!R)return;const id=g.dataset.id;manual.has(id)?manual.delete(id):manual.add(id);refresh()});
 
+/* ---- Schnittplan ---- */
 const hTxt=x=>S.href==='mid'?(x.c>0?'+':'')+mm(x.c):mm(x.bed);
 function buildPlan(seq){
  const P=[];let n=0;const fl=[];
  seq.forEach(x=>{
   if(x.st){P.push({kind:'turn',txt:x.txt});return}
-  if(x.info){n++;x.n=n;fl.push(x);P.push({kind:'rest',key:x.key,txt:`Lage ${n} bleibt liegen, kein Schnitt`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
-  if(x.l){n++;x.n=n;fl.push(x);P.push({kind:'cut',key:x.key,x,txt:`Lage ${n} absägen`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
-  P.push({kind:'cut',x,txt:x.txt.replace(' abnehmen',' absägen'),res:'Abfall'});});
+  const th=x.l?mm(x.l.t):'';const sh=x.l&&x.l.short?`, Kurzstück ca. ${lm(x.l.short)} m am Stammfuß`:'';
+  if(x.info){n++;x.n=n;fl.push(x);P.push({kind:'rest',key:x.key,txt:`Lage ${n} bleibt liegen, kein Schnitt`,res:`Lage ${n}, ${th} mm dick${sh}`});return}
+  if(x.l){n++;x.n=n;fl.push(x);P.push({kind:'cut',key:x.key,x,txt:x.l.short?`Kurzware: Lage ${n} absägen (Blatt schneidet nur am dicken Ende)`:`Lage ${n} absägen`,res:`Lage ${n}, ${th} mm dick${sh}`});return}
+  P.push({kind:'cut',x,txt:x.txt.replace(' abnehmen',' absägen'),res:'Abfall'})});
  const eh={kind:'turn',txt:'Besäumen: Lagen hochkant einspannen (einzeln oder mehrere gleich breite zusammen)'};P.push(eh);
  const k=R.k,b=R.best;noEdge=new Set();
  fl.forEach(x=>{const l=x.l;let pos=0;const cuts=l.boards.map((d,i)=>{pos+=d.wc+(i?k:0);return pos});
   let full=null;
   if(R.rect)full=b.Wd;
-  else if(x.cant){const o=Math.max(Math.abs(l.p),Math.abs(l.p+l.t));if(2*Math.sqrt(Math.max(0,R.r*R.r-o*o))>=b.cw-.5)full=b.cw}
+  else if(x.cant&&!l.short){const o=Math.max(Math.abs(l.p),Math.abs(l.p+l.t));if(2*Math.sqrt(Math.max(0,R.r*R.r-o*o))>=b.cw-.5)full=b.cw}
   let det;
   if(full!=null){const cs=cuts.filter(c=>c<full-.5);if(!cs.length){noEdge.add(x.key);return}det=`Kanten sind gerade. Ab einer Kante bei ${cs.map(mm).join(' · ')} mm schneiden`}
-  else det=`Eine Baumkante gerade abschneiden (Bezugskante), dann ab Bezugskante bei ${cuts.map(mm).join(' · ')} mm schneiden`;
-  P.push({kind:'edge',key:x.key,txt:`Lage ${x.n} besäumen`,det,res:l.boards.map(d=>`${d.p.n} ${d.p.t}×${d.w}`).join(', ')});});
+  else det=`Eine Baumkante gerade abschneiden (Bezugskante), dann ab Bezugskante bei ${cuts.map(mm).join(' · ')} mm schneiden`+(l.short?`. Auf ${lm(l.short)} m ablängen`:'');
+  P.push({kind:'edge',key:x.key,txt:`Lage ${x.n} besäumen`,det,res:l.boards.map(d=>`${d.p.n} ${d.p.t}×${d.w}${d.len?` (${lm(d.len)} m)`:''}`).join(', ')})});
  if(P[P.length-1]===eh)P.pop();
  let nr=0;P.forEach(q=>{if(q.kind!=='turn')q.nr=++nr});
- const ns=JSON.stringify(P.map(q=>q.txt+(q.x?q.x.c:'')+(q.det||'')));
- if(ns!==sig){sig=ns;cur=P.findIndex(q=>q.kind!=='turn');done=new Set();manual=new Set();
-  try{const o=JSON.parse(localStorage.getItem('saegeplan'));if(o&&o.sig===ns){done=new Set(o.done);manual=new Set(o.manual);cur=o.cur}}catch(e){}}
- R.plan=P;renderPlan();
-}
+ const ns=JSON.stringify([S.cur,R.lg,P.map(q=>q.txt+(q.x?q.x.c:'')+(q.det||''))]);
+ if(ns!==sig){sig=ns;const o=PG[sig];if(o){done=new Set(o.done);manual=new Set(o.manual);booked=new Set(o.booked||[]);cur=o.cur}else{done=new Set();manual=new Set();booked=new Set();cur=P.findIndex(q=>q.kind!=='turn')}}
+ R.plan=P;refresh()}
+function refresh(){if(!R||!R.plan)return;book();keep();renderPlan();draw();renderList();renderStock()}
 function renderPlan(){
  const P=R.plan;
  $('plt').tBodies[0].innerHTML=P.map((q,i)=>q.kind==='turn'?`<tr class="ph" data-i="${i}"><td></td><td colspan="4">${esc(q.txt)}</td></tr>`:
   `<tr data-i="${i}" class="${i===cur?'cur':''}${done.has(i)?' done':''}${q.x&&q.x.bad?' bad':''}"><td class="n">${q.nr}</td><td>${esc(q.txt)}${q.det?`<div class="det">${esc(q.det)}</div>`:''}</td><td class="n">${q.x?hTxt(q.x):''}</td><td>${esc(q.res)}</td><td><input type="checkbox" id="ck${i}" ${done.has(i)?'checked':''} aria-label="Schritt ${q.nr} erledigt"></td></tr>`).join('');
  const q=P[cur];if(!q)return;const tot=P.filter(z=>z.kind!=='turn').length;
  let ph='';for(let i=cur;i>=0;i--)if(P[i].kind==='turn'){ph=P[i].txt;break}
- $('sn').textContent=`Schritt ${q.nr} von ${tot} · ${ph}`;
- $('sa').textContent=q.txt;
+ $('sn').textContent=`Schritt ${q.nr} von ${tot} · ${ph}`;$('sa').textContent=q.txt;
  $('sh').innerHTML=q.x?`${esc(hTxt(q.x))}<small>mm${S.href==='mid'?' ab Mitte':' Blatthöhe'}</small>`:'';
  $('sd').textContent=(q.det||'')+(q.x&&q.x.bad?' Achtung: außerhalb des Hubbereichs.':'');
  $('sr').textContent='Ergebnis: '+q.res;
- $('sprev').disabled=P.findIndex(z=>z.kind!=='turn')>=cur;
- keep();draw();renderList();
-}
-const step=d=>{const P=R.plan;let i=cur;do{i+=d}while(P[i]&&P[i].kind==='turn');if(P[i]){cur=i;renderPlan()}};
-$('snext').onclick=()=>{if(!R||!R.plan)return;done.add(cur);const before=cur;step(1);if(cur===before)renderPlan()};
-$('sprev').onclick=()=>{if(R&&R.plan)step(-1)};
-$('preset').onclick=()=>{done=new Set();manual=new Set();cur=R.plan.findIndex(q=>q.kind!=='turn');renderPlan()};
-$('plt').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i;if(R.plan[i].kind==='turn')return;
- if(e.target.type==='checkbox'){e.target.checked?done.add(i):done.delete(i)}else cur=i;renderPlan()});
+ $('sprev').disabled=P.findIndex(z=>z.kind!=='turn')>=cur}
+const step=d=>{const P=R.plan;let i=cur;do{i+=d}while(P[i]&&P[i].kind==='turn');if(P[i])cur=i};
+$('snext').onclick=()=>{if(!R||!R.plan)return;done.add(cur);step(1);refresh()};
+$('sprev').onclick=()=>{if(R&&R.plan){step(-1);refresh()}};
+$('preset').onclick=()=>{if(!R)return;done=new Set();manual=new Set();cur=R.plan.findIndex(q=>q.kind!=='turn');refresh()};
+$('plt').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr||!R)return;const i=+tr.dataset.i;if(R.plan[i].kind==='turn')return;
+ if(e.target.type==='checkbox'){e.target.checked?done.add(i):done.delete(i)}else cur=i;refresh()});
+$('copy').onclick=async()=>{if(!R||!R.plan)return;const mid=S.href==='mid';
+ const txt=[$('pinfo').textContent,`Höhen ${mid?'ab Mitte':'über Auflage'}`,'',...R.plan.map(q=>q.kind==='turn'?'\n# '+q.txt:`${q.nr}. ${q.txt}${q.x?'  bei '+hTxt(q.x)+' mm':''}${q.det?'  ('+q.det+')':''}  -> ${q.res}`),'','Schnittliste:',...R.rows.map(a=>`${a.p.n} ${a.p.t}×${a.w}, ${lm(a.len)} m\t${a.c*R.n} Stk`)].join('\n');
+ try{await navigator.clipboard.writeText(txt);$('toast').textContent='Kopiert.'}catch(e){$('toast').textContent='Kopieren nicht erlaubt.'}};
+$('print').onclick=()=>{const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+ if(inFrame){$('toast').textContent='Im Claude-Fenster ist Drucken gesperrt. In deiner App (GitHub-Seite) geht es: Drucken, dann „Als PDF sichern“ oder Teilen.';return}
+ try{window.print()}catch(e){$('toast').textContent='Drucken nicht möglich.'}};
 fill();run();
 }
 </script>
