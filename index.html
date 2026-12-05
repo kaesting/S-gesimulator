@@ -98,6 +98,7 @@ ol.seq li.bad .h{color:var(--acc)}
 #plt .det{font-size:14px;color:var(--mut)}
 @media(max-width:900px){.plan{grid-template-columns:minmax(0,1fr)}.stepc{top:0;z-index:2}}
 @media print{header,.main,.stepc,.acts,#annahmen,#sortsec{display:none}.plan{display:block}#plt tr.cur{background:none}body{background:#fff;color:#000}}
+#ct tr.done td{color:var(--mut);text-decoration:line-through}
 .toast{min-height:1.4em;font-size:14px;color:var(--mut)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.main .side{order:2}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fig{min-height:330px}table{font-size:13px}th,td{padding:6px 4px}}
@@ -155,6 +156,7 @@ ol.seq li.bad .h{color:var(--acc)}
 <div style="display:grid;grid-template-rows:1fr auto">
 <div class="fig"><svg id="svg" role="img" aria-label="Schnittbild am Stirnholz"></svg></div>
 <div class="leg" id="leg"></div>
+<div class="cmp" style="border:0;padding-top:0">Fertige Teile sind grau und durchgestrichen. Sie werden aus dem Schnittplan übernommen. Du kannst auch direkt auf ein Teil tippen, um es abzuhaken.</div>
 </div>
 </div>
 </div></section>
@@ -174,7 +176,7 @@ ol.seq li.bad .h{color:var(--acc)}
 </div>
 <div>
 <div class="scroll"><table id="plt"><thead><tr><th class="n">Nr.</th><th>Schritt</th><th class="n">Höhe mm</th><th>Ergebnis</th><th>Erledigt</th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="copy">Schnittplan kopieren</button><button id="preset">Haken zurücksetzen</button><span class="toast" id="toast"></span></div>
+<div class="acts"><button id="copy">Schnittplan kopieren</button><button id="preset">Alles zurücksetzen</button><span class="toast" id="toast"></span></div>
 </div>
 </div>
 </div></section>
@@ -188,7 +190,7 @@ ol.seq li.bad .h{color:var(--acc)}
 </div>
 <div>
 <h2>Schnittliste</h2>
-<div class="scroll"><table id="ct"><thead><tr><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Stück</th><th class="n">m³</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="ct"><thead><tr><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Stück</th><th class="n">m³</th><th class="n">Fertig</th></tr></thead><tbody></tbody></table></div>
 </div>
 </div></section>
 
@@ -293,23 +295,23 @@ function stats(res,plan){
  return{bs,vol,yld:vol/res.vlog};
 }
 /* Schnittfolge. Koordinaten ab Mitte; base = Abstand Mitte bis Auflage */
-function seqFor(layers,top,base,bottom,stopAt,k){
+function seqFor(layers,top,base,bottom,stopAt,k,part){
  const out=[];let s=top;const L=[...layers].sort((a,b)=>b.p-a.p);
  L.forEach((l,i)=>{const tp=l.p+l.t;
   if(s>tp+.2)out.push({c:tp,base,txt:i===0&&!R.rect?'Schwarte abnehmen':'Abfallstreifen abnehmen'});
-  if(l.p<=bottom+.01){out.push({txt:`Letzte Lage ${mm(l.t-S.uebt)} mm liegt auf der Auflage, kein Schnitt nötig`,l,info:1});s=bottom;return}
-  out.push({c:l.p-k,base,txt:`Lage ${mm(l.t-S.uebt)} mm abnehmen`,l});s=l.p-k;});
+  if(l.p<=bottom+.01){out.push({txt:`Letzte Lage ${mm(l.t-S.uebt)} mm liegt auf der Auflage, kein Schnitt nötig`,l,info:1,key:part+':'+layers.indexOf(l)});s=bottom;return}
+  out.push({c:l.p-k,base,txt:`Lage ${mm(l.t-S.uebt)} mm abnehmen`,l,key:part+':'+layers.indexOf(l)});s=l.p-k;});
  if(stopAt!=null&&s>stopAt+.2)out.push({c:stopAt,base,txt:'Prismenfläche anschneiden'});
  return out;
 }
 function buildSeq(){
  const b=R.best,r=R.r,k=R.k,out=[];
- if(R.rect){out.push({txt:b.type==='turn'?'Werkstück um 90° drehen und auflegen':'Werkstück flach auflegen',st:1});out.push(...seqFor(b.main,b.H/2,b.H/2,-b.H/2,null,k))}
- else if(b.type==='live'){out.push({txt:'Stamm auflegen, Kern waagerecht ausrichten',st:1});out.push(...seqFor(b.main,r,r,-r,null,k))}
+ if(R.rect){out.push({txt:b.type==='turn'?'Werkstück um 90° drehen und auflegen':'Werkstück flach auflegen',st:1});out.push(...seqFor(b.main,b.H/2,b.H/2,-b.H/2,null,k,'m'))}
+ else if(b.type==='live'){out.push({txt:'Stamm auflegen, Kern waagerecht ausrichten',st:1});out.push(...seqFor(b.main,r,r,-r,null,k,'m'))}
  else{const h=b.cw/2;
-  out.push({txt:'Seite 1: Stamm auflegen',st:1});out.push(...seqFor(b.side,r,r,-r,h,k));
-  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1});out.push(...seqFor(b.side,r,h,-h,h,k));
-  out.push({txt:`Prisma ${mm(b.cw-S.uebw)} mm: um 90° drehen, auftrennen`,st:1});const m=seqFor(b.main,r,r,-r,null,k);m.forEach(x=>x.cant=1);out.push(...m);}
+  out.push({txt:'Seite 1: Stamm auflegen',st:1});out.push(...seqFor(b.side,r,r,-r,h,k,'s1'));
+  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1});out.push(...seqFor(b.side,r,h,-h,h,k,'s2'));
+  out.push({txt:`Prisma ${mm(b.cw-S.uebw)} mm: um 90° drehen, auftrennen`,st:1});const m=seqFor(b.main,r,r,-r,null,k,'m');m.forEach(x=>x.cant=1);out.push(...m);}
  out.forEach(x=>{if(x.c!=null){x.bed=x.c+x.base;x.bad=x.bed<S.hmin-.01||x.bed>S.hmax+.01}});
  return out;
 }
@@ -328,8 +330,7 @@ function run(){
  const n=Math.max(1,Math.round(S.cnt));
  const agg={};st.bs.forEach(b=>{const key=b.p.i+'|'+b.w;(agg[key]=agg[key]||{p:b.p,w:b.w,c:0}).c++});
  const rows=Object.values(agg).sort((a,b)=>b.p.t-a.p.t||b.w-a.w);R.rows=rows;
- $('ct').tBodies[0].innerHTML=rows.map(a=>{const v=a.c*n*a.p.t*a.w*R.L/1e6;return`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${COLS[a.p.i%COLS.length]}"></i>${esc(a.p.n)}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${a.c*n}</td><td class="n">${f1(v,3)}</td></tr>`}).join('')+
-  `<tr><td><b>Summe${n>1?` (${n} Stück)`:''}</b></td><td></td><td class="n"><b>${st.bs.length*n}</b></td><td class="n"><b>${f1(st.vol*n,3)}</b></td></tr>`;
+ R.n=n;
  const used=[...new Set(st.bs.map(b=>b.p.i))];
  $('leg').innerHTML=used.map(i=>`<span><i style="background:${COLS[i%COLS.length]}"></i>${esc(pname(S.prods[i]))}</span>`).join('');
  const mid=S.href==='mid';
@@ -362,15 +363,16 @@ function draw(){
   g+=`<circle cx="${cx}" cy="${cy}" r="${r*sc}" fill="url(#wd)"/>`;
   for(let q=r/9;q<r;q+=r/9)g+=`<circle cx="${cx}" cy="${cy}" r="${q*sc}" fill="none" stroke="#b98a4c" stroke-opacity=".45"/>`;
  }
- const rect=(x0,y0,x1,y1,bd)=>{const w=(x1-x0)*sc,h=(y1-y0)*sc;let t=`<rect x="${X(x0)}" y="${Y(y1)}" width="${w}" height="${h}" fill="${COLS[bd.p.i%COLS.length]}" stroke="#2a1d14" stroke-width="1"/>`;
+ const ST=status();const rect=(x0,y0,x1,y1,bd,key,id)=>{const w=(x1-x0)*sc,h=(y1-y0)*sc;const fin=ST.fin.has(key)||manual.has(id),sawn=ST.sawn.has(key);let t=`<g data-id="${id}" style="cursor:pointer"><rect x="${X(x0)}" y="${Y(y1)}" width="${w}" height="${h}" fill="${fin?'#6f6152':COLS[bd.p.i%COLS.length]}" fill-opacity="${sawn&&!fin?.55:1}" stroke="#2a1d14" stroke-width="1"/>`;
+  if(fin)t+=`<path d="M${X(x0)} ${Y(y1)}L${X(x1)} ${Y(y0)}M${X(x0)} ${Y(y0)}L${X(x1)} ${Y(y1)}" stroke="#1b120b" stroke-width="2"/>`;
   const lab=`${bd.p.t}×${bd.w}`,lw=lab.length*7.2;
   if(w>lw+6&&h>18)t+=`<text x="${X((x0+x1)/2)}" y="${Y((y0+y1)/2)+5}" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
   else if(h>lw+6&&w>18)t+=`<text transform="translate(${X((x0+x1)/2)+5},${Y((y0+y1)/2)}) rotate(-90)" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
-  return t};
- const hor=ls=>ls.forEach(l=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let x=-tot/2;l.boards.forEach(bd=>{g+=rect(x,l.p,x+bd.wc,l.p+l.t,bd);x+=bd.wc+R.k})});
- const ver=(ls,sgn)=>ls.forEach(l=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let y=-tot/2;l.boards.forEach(bd=>{const x0=sgn>0?l.p:-(l.p+l.t);g+=rect(x0,y,x0+l.t,y+bd.wc,bd);y+=bd.wc+R.k})});
- hor(b.main);
- if(b.type==='cant'){const r=R.r;ver(b.side,1);ver(b.side,-1);
+  return t+'</g>'};
+ const hor=(ls,pt)=>ls.forEach((l,li)=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let x=-tot/2;l.boards.forEach((bd,j)=>{g+=rect(x,l.p,x+bd.wc,l.p+l.t,bd,pt+':'+li,pt+':'+li+':'+j);x+=bd.wc+R.k})});
+ const ver=(ls,sgn,pt)=>ls.forEach((l,li)=>{const tot=l.boards.reduce((a,c)=>a+c.wc,0)+R.k*(l.boards.length-1);let y=-tot/2;l.boards.forEach((bd,j)=>{const x0=sgn>0?l.p:-(l.p+l.t);g+=rect(x0,y,x0+l.t,y+bd.wc,bd,pt+':'+li,pt+':'+li+':'+j);y+=bd.wc+R.k})});
+ hor(b.main,'m');
+ if(b.type==='cant'){const r=R.r;ver(b.side,1,'s1');ver(b.side,-1,'s2');
   const h=b.cw/2,hh=Math.sqrt(Math.max(0,r*r-h*h));
   g+=`<path d="M${X(-h)} ${Y(hh)}V${Y(-hh)}M${X(h)} ${Y(hh)}V${Y(-hh)}" stroke="#ff5a1f" stroke-width="2" stroke-dasharray="6 4"/>`;
   g+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#5b3a24"/>`;}
@@ -378,34 +380,44 @@ function draw(){
  s.innerHTML=g;
 }
 const ro=new ResizeObserver(draw);ro.observe(s);
+s.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(!g||!R)return;const id=g.dataset.id;manual.has(id)?manual.delete(id):manual.add(id);keep();draw();renderList()});
 $('copy').onclick=async()=>{if(!R||!R.plan)return;const n=Math.max(1,Math.round(S.cnt));const mid=S.href==='mid';
  const head=R.rect?`Schnittplan (${n} Stück, ${S.rh}×${S.rb} mm, ${S.len} m)`:`Schnittplan (${n} Stamm, Zopf ${S.dz} cm, ${S.len} m)`;
  const txt=[head,`Höhen ${mid?'ab Mitte':'über Auflage'}, Fuge ${mm(S.kerf)} mm, Ausbeute ${f1(R.st.yld*100)} %`,'',...R.plan.map(q=>q.kind==='turn'?'\n# '+q.txt:`${q.nr}. ${q.txt}${q.x?'  bei '+hTxt(q.x)+' mm':''}${q.det?'  ('+q.det+')':''}  -> ${q.res}`),'','Schnittliste:',...R.rows.map(a=>`${pname(a.p).replace('frei',a.w)}\t${a.c*n} Stk`)].join('\n');
  try{await navigator.clipboard.writeText(txt);$('toast').textContent='Kopiert.'}catch(e){$('toast').textContent='Kopieren nicht erlaubt.'}};
 /* ---- Schnittplan ---- */
-let cur=0,done=new Set(),sig='';
+let cur=0,done=new Set(),sig='',manual=new Set(),noEdge=new Set();
+function keep(){try{localStorage.setItem('saegeplan',JSON.stringify({sig,done:[...done],manual:[...manual],cur}))}catch(e){}}
+function status(){const sawn=new Set(),fin=new Set();if(R&&R.plan)done.forEach(i=>{const q=R.plan[i];if(!q||!q.key)return;if(q.kind==='edge')fin.add(q.key);else{sawn.add(q.key);if(noEdge.has(q.key))fin.add(q.key)}});return{sawn,fin}}
+function allBoards(){const b=R.best,out=[];const f=(ls,pt)=>ls.forEach((l,li)=>l.boards.forEach((bd,j)=>out.push({bd,key:pt+':'+li,id:pt+':'+li+':'+j})));f(b.main,'m');if(b.side){f(b.side,'s1');f(b.side,'s2')}return out}
+function renderList(){const n=R.n,st=R.st,S2=status();const agg={};let fd=0;allBoards().forEach(o=>{const key=o.bd.p.i+'|'+o.bd.w;const a=(agg[key]=agg[key]||{p:o.bd.p,w:o.bd.w,c:0,d:0});a.c++;if(S2.fin.has(o.key)||manual.has(o.id)){a.d++;fd++}});
+ const rows=Object.values(agg).sort((a,b)=>b.p.t-a.p.t||b.w-a.w);
+ $('ct').tBodies[0].innerHTML=rows.map(a=>{const v=a.c*n*a.p.t*a.w*R.L/1e6;return`<tr class="${a.d>=a.c?'done':''}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${COLS[a.p.i%COLS.length]}"></i>${esc(a.p.n)}</td><td class="n">${a.p.t}×${a.w}</td><td class="n">${a.c*n}</td><td class="n">${f1(v,3)}</td><td class="n">${a.d} / ${a.c}</td></tr>`}).join('')+
+  `<tr><td><b>Summe${n>1?` (${n} Stück)`:''}</b></td><td></td><td class="n"><b>${st.bs.length*n}</b></td><td class="n"><b>${f1(st.vol*n,3)}</b></td><td class="n"><b>${fd} / ${st.bs.length}</b></td></tr>`;}
+
 const hTxt=x=>S.href==='mid'?(x.c>0?'+':'')+mm(x.c):mm(x.bed);
 function buildPlan(seq){
  const P=[];let n=0;const fl=[];
  seq.forEach(x=>{
   if(x.st){P.push({kind:'turn',txt:x.txt});return}
-  if(x.info){n++;x.n=n;fl.push(x);P.push({kind:'rest',txt:`Lage ${n} bleibt liegen, kein Schnitt`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
-  if(x.l){n++;x.n=n;fl.push(x);P.push({kind:'cut',x,txt:`Lage ${n} absägen`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
+  if(x.info){n++;x.n=n;fl.push(x);P.push({kind:'rest',key:x.key,txt:`Lage ${n} bleibt liegen, kein Schnitt`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
+  if(x.l){n++;x.n=n;fl.push(x);P.push({kind:'cut',key:x.key,x,txt:`Lage ${n} absägen`,res:`Lage ${n}, ${mm(x.l.t-S.uebt)} mm dick`});return}
   P.push({kind:'cut',x,txt:x.txt.replace(' abnehmen',' absägen'),res:'Abfall'});});
  const eh={kind:'turn',txt:'Besäumen: Lagen hochkant einspannen (einzeln oder mehrere gleich breite zusammen)'};P.push(eh);
- const k=R.k,b=R.best;
+ const k=R.k,b=R.best;noEdge=new Set();
  fl.forEach(x=>{const l=x.l;let pos=0;const cuts=l.boards.map((d,i)=>{pos+=d.wc+(i?k:0);return pos});
   let full=null;
   if(R.rect)full=b.Wd;
   else if(x.cant){const o=Math.max(Math.abs(l.p),Math.abs(l.p+l.t));if(2*Math.sqrt(Math.max(0,R.r*R.r-o*o))>=b.cw-.5)full=b.cw}
   let det;
-  if(full!=null){const cs=cuts.filter(c=>c<full-.5);if(!cs.length)return;det=`Kanten sind gerade. Ab einer Kante bei ${cs.map(mm).join(' · ')} mm schneiden`}
+  if(full!=null){const cs=cuts.filter(c=>c<full-.5);if(!cs.length){noEdge.add(x.key);return}det=`Kanten sind gerade. Ab einer Kante bei ${cs.map(mm).join(' · ')} mm schneiden`}
   else det=`Eine Baumkante gerade abschneiden (Bezugskante), dann ab Bezugskante bei ${cuts.map(mm).join(' · ')} mm schneiden`;
-  P.push({kind:'edge',txt:`Lage ${x.n} besäumen`,det,res:l.boards.map(d=>`${d.p.n} ${d.p.t}×${d.w}`).join(', ')});});
+  P.push({kind:'edge',key:x.key,txt:`Lage ${x.n} besäumen`,det,res:l.boards.map(d=>`${d.p.n} ${d.p.t}×${d.w}`).join(', ')});});
  if(P[P.length-1]===eh)P.pop();
  let nr=0;P.forEach(q=>{if(q.kind!=='turn')q.nr=++nr});
  const ns=JSON.stringify(P.map(q=>q.txt+(q.x?q.x.c:'')+(q.det||'')));
- if(ns!==sig){sig=ns;cur=P.findIndex(q=>q.kind!=='turn');done=new Set()}
+ if(ns!==sig){sig=ns;cur=P.findIndex(q=>q.kind!=='turn');done=new Set();manual=new Set();
+  try{const o=JSON.parse(localStorage.getItem('saegeplan'));if(o&&o.sig===ns){done=new Set(o.done);manual=new Set(o.manual);cur=o.cur}}catch(e){}}
  R.plan=P;renderPlan();
 }
 function renderPlan(){
@@ -420,11 +432,12 @@ function renderPlan(){
  $('sd').textContent=(q.det||'')+(q.x&&q.x.bad?' Achtung: außerhalb des Hubbereichs.':'');
  $('sr').textContent='Ergebnis: '+q.res;
  $('sprev').disabled=P.findIndex(z=>z.kind!=='turn')>=cur;
+ keep();draw();renderList();
 }
 const step=d=>{const P=R.plan;let i=cur;do{i+=d}while(P[i]&&P[i].kind==='turn');if(P[i]){cur=i;renderPlan()}};
 $('snext').onclick=()=>{if(!R||!R.plan)return;done.add(cur);const before=cur;step(1);if(cur===before)renderPlan()};
 $('sprev').onclick=()=>{if(R&&R.plan)step(-1)};
-$('preset').onclick=()=>{done=new Set();cur=R.plan.findIndex(q=>q.kind!=='turn');renderPlan()};
+$('preset').onclick=()=>{done=new Set();manual=new Set();cur=R.plan.findIndex(q=>q.kind!=='turn');renderPlan()};
 $('plt').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i;if(R.plan[i].kind==='turn')return;
  if(e.target.type==='checkbox'){e.target.checked?done.add(i):done.delete(i)}else cur=i;renderPlan()});
 fill();run();
