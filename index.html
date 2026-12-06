@@ -106,6 +106,25 @@ ol.seq li.bad .h{color:var(--acc)}
 .pinfo{display:none}
 .hint{margin:8px 0 0;padding:8px 10px;border-left:4px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:14px}
 .filebtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:7px;font:600 15px Barlow,sans-serif;color:var(--ink);cursor:pointer;background:var(--bg)}
+section[data-tab]{display:none}
+body[data-t="stamm"] section[data-tab~="stamm"],body[data-t="plan"] section[data-tab~="plan"],body[data-t="auftr"] section[data-tab~="auftr"],body[data-t="brenn"] section[data-tab~="brenn"],body[data-t="lager"] section[data-tab~="lager"],body[data-t="einst"] section[data-tab~="einst"]{display:block}
+section[data-tab][hidden]{display:none!important}
+body[data-t="plan"] #mainsec .side{display:none}body[data-t="plan"] #mainsec .main{grid-template-columns:minmax(0,1fr)}
+#mainsec{padding-top:16px!important}
+body[data-t="stamm"] .main .side{order:0}
+.tabs{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;background:var(--bg);border-bottom:1px solid var(--line);padding:6px max(4vw,16px)}
+.tabin{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabin::-webkit-scrollbar{display:none}
+.tabin button{flex:none;border-radius:20px;white-space:nowrap;padding:6px 14px;min-height:40px}
+.tabin button.on{background:var(--acc);border-color:var(--acc);color:#1b0d05}
+.bchip{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:40px;padding:4px 10px;font-size:13px;border-radius:8px}
+.bchip i{display:block;height:5px;background:var(--line);border-radius:3px;overflow:hidden}.bchip b{display:block;height:100%;background:#3fae5a}
+.bchip.warn{border-color:var(--acc)}.bchip.warn b{background:var(--acc)}.bchip.bad{background:var(--acc);color:#1b0d05}.bchip.bad b{background:#1b0d05}
+.top{padding-bottom:10px!important}
+@media(max-width:600px){.tabs{flex-direction:column;align-items:stretch;gap:6px}.bchip{flex-direction:row;align-items:center;justify-content:space-between}.bchip i{flex:1;max-width:45%}}
+.xin{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 10px}.xin label{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}.xin input{width:5.5em;margin:0}.xin input.wide{width:14em}.xin select{width:auto;margin:0}
+.due{color:var(--acc);font-weight:700}
+#ot input{width:5em;margin:0}#ot input.wide{width:9em}
+.lshead{display:none}
 .filebtn.pri{background:var(--acc);border-color:var(--acc);color:#1b0d05}
 .pmsg.ok{color:#3fae5a}.pmsg.warn{color:var(--acc)}
 details.man{margin-top:12px}details.man summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
@@ -126,7 +145,7 @@ p.u.w{grid-column:1/-1;margin:0}
 @media print{
  @page{margin:12mm}
  body{background:#fff;color:#000;font-size:12px}
- .side,.stepc,.acts,#sortcol,#logsec,#stocksec,#annahmen,#photosec,#woodsec,#backsec,.leg+.cmp,header p:not(.pinfo){display:none!important}
+ .side,.stepc,.acts,#sortcol,#logsec,#stocksec,#annahmen,#photosec,#woodsec,#backsec,#evalsec,#ordsec,#drysec,#bladesec,#lssec,.leg+.cmp,header p:not(.pinfo){display:none!important}
  .pinfo{display:block;color:#000}
  .band{padding:6px 0}
  .main,.plan,.grid2{display:block}
@@ -134,6 +153,12 @@ p.u.w{grid-column:1/-1;margin:0}
  .kpi{background:#fff}.kpi div{background:#fff}.kpi span,.cmp{color:#333}.kpi div:first-child b{color:#000}
  .fig{min-height:0;height:330px}
  svg text{fill:#000}
+ .tabs{display:none!important}
+ body:not(.pls) #mainsec,body:not(.pls) #plansec,body:not(.pls) #listsec{display:block!important}
+ body.pls>*:not(#lssec){display:none!important}
+ body.pls #lssec{display:block!important}
+ body.pls #lssec .xin,body.pls #lssec .acts,body.pls #lssec .note{display:none!important}
+ body.pls .lshead{display:block}
  #plt tr.cur{background:none}
  h2{font-size:18px;margin:8px 0}
 }
@@ -142,11 +167,14 @@ p.u.w{grid-column:1/-1;margin:0}
 <body>
 <header class="band top"><div class="wrap">
 <h1>Schnittrechner für die Bandsäge</h1>
-<p>Stamm oder Kantholz eingeben, Sortiment festlegen: Der Rechner sucht das Schnittbild mit der höchsten Ausbeute, zeigt es am Stirnholz und gibt die Schnitthöhen für die Säge aus.</p>
+
 <p id="pinfo" class="pinfo"></p>
 </div></header>
+<nav class="tabs" id="tabs" aria-label="Bereiche"><div class="tabin">
+<button data-go="stamm">Stamm</button><button data-go="plan">Sägeplan</button><button data-go="auftr">Sortiment &amp; Aufträge</button><button data-go="brenn">Brennholz</button><button data-go="lager">Lagerung</button><button data-go="einst">Einstellungen &amp; Daten</button>
+</div><button class="bchip" id="btop" title="Sägeblatt"><span id="btopt">Sägeblatt</span><i><b id="btopb"></b></i></button></nav>
 
-<section class="band" style="padding-top:0"><div class="wrap main">
+<section class="band" style="padding-top:0" id="mainsec" data-tab="stamm plan"><div class="wrap main">
 <div class="side pan">
 <div class="logbar"><label class="w">Stamm aus der Stammliste<select id="logsel"></select></label></div>
 <div class="inp">
@@ -161,6 +189,147 @@ p.u.w{grid-column:1/-1;margin:0}
 <label class="rd">Rindenstärke<input id="bark" type="number" step="1" min="0"><span class="u">mm je Seite</span></label>
 <label class="rd">Krümmung<input id="bow" type="number" step="5" min="0"><span class="u">mm Pfeilhöhe über die Länge, 0 = gerade</span></label>
 <label>Anzahl Stück<input id="cnt" type="number" step="1" min="1"><span class="u">mit gleichen Maßen</span></label>
+</div>
+<div class="acts"><button class="pri" id="calc">Neu berechnen</button><button id="photo">Durchmesser per Foto</button></div>
+</div>
+
+<div class="pic">
+<div>
+<div class="kpi">
+<div><b id="k1">–</b><span>Ausbeute</span></div>
+<div><b id="k2">–</b><span>Schnittholz je Stamm</span></div>
+<div><b id="k3">–</b><span>Schwarten und Späne</span></div>
+<div><b id="k4">–</b><span>Stücke / Sägeschnitte</span></div>
+</div>
+<div class="cmp" id="cmp"></div>
+</div>
+<div style="display:grid;grid-template-rows:1fr auto">
+<div class="fig"><svg id="svg" role="img" aria-label="Schnittbild am Stirnholz"></svg></div>
+<div class="leg" id="leg"></div>
+<div class="cmp" style="border:0;padding-top:0">Grau und durchgestrichen = fertig (aus dem Schnittplan oder durch Tippen aufs Teil). Orange umrandet = Brett mit Kern (rissgefährdet). Gestrichelt = Kurzware aus dem Stammfuß.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="photosec" data-tab="stamm"><div class="wrap">
+<h2>Durchmesser per Stirnfoto</h2>
+<p class="note" style="margin-top:0">Leg einen <b>gelben Zollstock</b> gerade und flach quer über die Stirnfläche, am besten durch die Mitte. Fotografiere dann gerade von vorn, Stamm in der Bildmitte und ganz im Bild. Der Rechner findet Zollstock und Stirnfläche selbst und trägt den Durchmesser ohne Rinde ein. Einmal am Zopf, einmal am Fuß.</p>
+<div class="acts"><label class="filebtn pri">Zopf fotografieren<input type="file" id="pfz" accept="image/*"></label><label class="filebtn pri">Fuß fotografieren<input type="file" id="pff" accept="image/*"></label><button id="pclose">Schließen</button></div>
+<div class="pwrap"><canvas id="pcv" width="10" height="10"></canvas></div>
+<p class="pmsg" id="pmsg">Noch kein Foto gewählt.</p>
+<div class="acts" id="pacts" hidden><button class="pri" id="pzopf">Als Zopf übernehmen</button><button id="pfuss">Als Fuß übernehmen</button></div>
+<details class="man" id="pman"><summary>Von Hand nachmessen (falls die Erkennung danebenliegt)</summary>
+<p class="note" style="margin-top:0">Tippe ins Foto: zuerst zwei Punkte auf dem Zollstock, dann den linken und rechten Rand des Holzes (ohne Rinde), dann den oberen und unteren Rand. Danach oben übernehmen.</p>
+<div class="acts"><label class="inl">Abstand der Zollstock-Punkte <input id="pref" type="number" value="20" step="1" min="1" style="width:5em"> cm</label><button id="pclr">Punkte neu</button></div>
+</details>
+</div></section>
+
+<section class="band" style="padding-top:0" id="plansec" data-tab="plan"><div class="wrap">
+<h2>Schnittplan: was du wann sägst</h2>
+<label class="inl" style="margin-bottom:10px;max-width:640px;display:flex">Stamm <select id="logsel2" style="flex:1"></select></label>
+<p class="note" style="margin-top:0" id="hnote"></p>
+<div class="warn" id="warn"></div>
+<div class="plan">
+<div class="stepc" aria-live="polite">
+<div class="sn" id="sn"></div>
+<div class="sa" id="sa"></div>
+<div class="sh" id="sh"></div>
+<div class="sd" id="sd"></div>
+<div class="sr" id="sr"></div>
+<div class="acts"><button id="sprev">Zurück</button><button class="pri" id="snext">Erledigt, weiter</button></div>
+</div>
+<div>
+<div class="scroll"><table id="plt"><thead><tr><th class="n">Nr.</th><th>Schritt</th><th class="n">Höhe / Unterlage mm</th><th>Ergebnis</th><th>Erledigt</th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="print">Drucken / PDF</button><button id="copy">Schnittplan kopieren</button><button id="preset">Haken zurücksetzen (nächster Stamm)</button><span class="toast" id="toast"></span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="listsec" data-tab="plan"><div class="wrap">
+<div>
+<h2>Schnittliste dieses Stamms</h2>
+<div class="scroll"><table id="ct"><thead><tr><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th><th>Lage</th><th class="n">Fertig</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Lage: K = mit Kern (Mark im Brett, neigt zu Rissen), M = Mittelware, S = Seitenware (meist die schönste, kernfreie Ware).</p>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="evalsec" data-tab="brenn"><div class="wrap">
+<h2>Reste, Brennholz und Sägezeit</h2>
+<p class="note" style="margin-top:0">Für jeden Stamm der Stammliste: was neben dem Schnittholz übrig bleibt und wie lange das Sägen etwa dauert. Alles Näherungen.</p>
+<div class="xin">
+<label>Vorschub <input id="x_feed" type="number" step="0.1" min="0.05"> m/min bei 30 cm Schnittbreite</label>
+<label>Rüstzeit <input id="x_setup" type="number" step="5" min="0"> s je Schnitt (Rücklauf, Höhe stellen)</label>
+<label>Raummeter je Festmeter <input id="x_rmf" type="number" step="0.1" min="1"> (Brennholz gestapelt)</label>
+<label>Späne: Schütt-m³ je m³ <input id="x_spf" type="number" step="0.5" min="1"></label>
+</div>
+<div class="scroll"><table id="et"><thead><tr><th class="n">Nr.</th><th>Stamm</th><th class="n">Stück</th><th class="n">Schnittholz m³</th><th class="n">Brennholz fm</th><th class="n">Brennholz Rm</th><th class="n">Späne m³ (Schütt)</th><th class="n">Schnitte</th><th class="n">Gesägt m</th><th class="n">Zeit ca.</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Brennholz = Schwarten, Spreißel und Besäumstreifen (ohne Rinde, als Festmeter fm, gestapelt als Raummeter Rm). Späne = Schnittfuge mal Schnittfläche, lose geschüttet. Schnitte = Längsschnitte beim Auftrennen plus Besäumschnitte. Zeit = Sägen plus Rüstzeit, ohne Auf- und Abladen.</p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="logsec" data-tab="stamm"><div class="wrap">
+<h2>Stammliste</h2>
+<div class="scroll"><table id="lt"><thead><tr><th class="n">Nr.</th><th>Holzart</th><th>Maße</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">Ausbeute</th><th class="n">Schnittholz m³</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="logadd">Stamm hinzufügen</button><button id="logdup">Aktuellen Stamm kopieren</button><button id="lcsv">Stammliste als CSV</button><button id="tcsv">Gesamtmenge als CSV</button><span class="toast" id="ltoast"></span></div>
+<h2 style="margin-top:24px">Gesamtmenge aller Stämme</h2>
+<div class="scroll"><table id="tt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="tnote"></p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="sortsec" data-tab="auftr"><div class="wrap">
+<div id="sortcol">
+<h2>Sortiment</h2>
+<div class="scroll"><table id="pt"><thead><tr><th></th><th>Bezeichnung</th><th class="n">Dicke</th><th class="n">Breite</th><th class="n">Muss Stk</th><th class="n">Baumk. %</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="add">Eigenes Maß hinzufügen</button></div>
+<p class="note">Maße in mm, fertig getrocknet. Der Rechner gibt die Schwundzugabe der Holzart dazu. „Muss Stk“ = brauchst du auf jeden Fall, über die ganze Stammliste. Der Rechner plant diese Stücke fest ein und optimiert den Rest nach Ausbeute. „Baumk. %“ = erlaubte Baumkante für dieses Maß. Ist das Feld leer, gilt der Standard. Breite 0 = Brett mit freier Breite.</p>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="ordsec" data-tab="auftr"><div class="wrap">
+<h2>Kantholz-Aufträge</h2>
+<p class="note" style="margin-top:0">Trag ein, was bestellt ist, zum Beispiel 6 Balken 100×100 mm, 3 m. Der Rechner prüft jeden Stamm der Stammliste, wie viele Stück er davon liefert, und ordnet die passenden Stämme zu. Kleine Stämme, die gerade reichen, nimmt er zuerst, damit die dicken für Größeres frei bleiben.</p>
+<div class="scroll"><table id="ot"><thead><tr><th>Bezeichnung</th><th class="n">Dicke mm</th><th class="n">Breite mm</th><th class="n">Länge m</th><th class="n">Stück</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="oadd">Auftrag hinzufügen</button><button class="pri" id="orun">Stämme zuordnen</button><button id="omust">Als Muss-Maße ins Sortiment</button><span class="toast" id="otoast"></span></div>
+<div class="scroll"><table id="oat"><thead><tr><th>Auftrag</th><th class="n">Bestellt</th><th class="n">Geplant</th><th>Aus Stamm</th><th class="n">Fehlt</th></tr></thead><tbody><tr><td colspan="5">Noch nicht zugeordnet. Auf „Stämme zuordnen“ tippen.</td></tr></tbody></table></div>
+<p class="note">Maße fertig getrocknet, scharfkantig. Ein Stamm wird ganz einem Auftrag zugeordnet; ist er mindestens doppelt so lang, zählen auch mehrere Stücke hintereinander. „Als Muss-Maße ins Sortiment“ trägt die Aufträge ins Sortiment ein, dann plant der Rechner sie im Schnittbild fest ein.</p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="drysec" data-tab="lager"><div class="wrap">
+<h2>Stapelplan für die Trocknung</h2>
+<p class="note" style="margin-top:0">Aus der Gesamtmenge der Stammliste: je Holzart, Dicke und Länge ein Stapel. Lattenabstand und Trocknungszeit kommen aus der Tabelle „Holzarten und Schwund“ und sind dort änderbar.</p>
+<div class="xin">
+<label>Stapelbreite <input id="x_stw" type="number" step="0.1" min="0.3"> m</label>
+<label>Stapellatten <input id="x_lat" type="number" step="1" min="10"> mm dick</label>
+<label>Luft zwischen Brettern <input id="x_gap" type="number" step="0.5" min="0"> cm</label>
+<label>Stapelhöhe max. <input id="x_sth" type="number" step="0.1" min="0.3"> m</label>
+</div>
+<div class="scroll"><table id="dt"><thead><tr><th>Holzart</th><th class="n">Dicke mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">Lagen</th><th class="n">Höhe m</th><th class="n">Stapel</th><th class="n">Latten</th><th class="n">Lattenabstand</th><th class="n">Trocknung ca.</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Latten: je Lage alle „Lattenabstand“ eine Latte, die erste und letzte bündig an den Brettenden, alle Latten genau übereinander. Trocknung: lufttrocken (ca. 15 %) im Freien unter Dach, Richtwert, wächst mit der Dicke stärker als linear. Bei technischer Trocknung entscheidet das Kammerprogramm.</p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="stocksec" data-tab="lager"><div class="wrap">
+<h2>Lager</h2>
+<p class="note" style="margin-top:0">Fertig abgehakte Bretter kommen automatisch ins Lager. Nimmst du den Haken weg, wird das Brett wieder ausgebucht. Mit − und + kannst du von Hand korrigieren, zum Beispiel wenn du etwas verkaufst.</p>
+<div class="scroll"><table id="stt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="stcsv">Lager als CSV</button><button id="stcopy">Lager kopieren</button><button id="stclear">Lager leeren</button><span class="toast" id="sttoast"></span></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="lssec" data-tab="auftr"><div class="wrap">
+<h2>Holzliste / Lieferschein</h2>
+<div class="lshead"><p id="lshtxt"></p></div>
+<div class="xin">
+<label>Inhalt <select id="x_src"><option value="tot">Gesamtmenge der Stammliste</option><option value="stock">Lager</option><option value="ord">Kantholz-Aufträge</option></select></label>
+<label>Empfänger <input id="x_to" class="wide" type="text"></label>
+<label>Nr. <input id="x_nr" type="text"></label>
+<label>Bemerkung <input id="x_note" class="wide" type="text"></label>
+</div>
+<div class="scroll"><table id="lst"><thead><tr><th class="n">Pos.</th><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button class="pri" id="lsprint">Holzliste drucken / PDF</button><button id="lscopy">Kopieren</button><button id="lscsv">Als CSV</button><span class="toast" id="lstoast"></span></div>
+<p class="note">Maße fertig getrocknet. Gedruckt wird nur diese Liste mit Kopf, Datum und Summe.</p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="setsec" data-tab="einst"><div class="wrap">
+<h2>Standardeingaben</h2>
+<div class="pan"><div class="inp">
 <label>Trocknung<select id="dry"><option value="luft">Lufttrocken (ca. 15 %)</option><option value="kammer">Technisch getrocknet (ca. 10 %)</option></select></label>
 <p class="u w" id="shr"></p>
 <label>Zusatz Dicke<input id="uebt" type="number" step="0.5" min="0"><span class="u">mm, z. B. zum Hobeln</span></label>
@@ -185,104 +354,32 @@ p.u.w{grid-column:1/-1;margin:0}
 <label>Hub max.<input id="hmax" type="number" step="1"><span class="u">mm über Auflage</span></label>
 <label>Max. Länge<input id="mxl" type="number" step="0.1"><span class="u">m, mit Verlängerungen</span></label>
 </div></details>
-<div class="acts"><button class="pri" id="calc">Neu berechnen</button><button id="photo">Durchmesser per Foto</button><button id="reset">Einstellungen zurücksetzen</button></div>
-</div>
-
-<div class="pic">
-<div>
-<div class="kpi">
-<div><b id="k1">–</b><span>Ausbeute</span></div>
-<div><b id="k2">–</b><span>Schnittholz je Stamm</span></div>
-<div><b id="k3">–</b><span>Schwarten und Späne</span></div>
-<div><b id="k4">–</b><span>Stücke / Sägeschnitte</span></div>
-</div>
-<div class="cmp" id="cmp"></div>
-</div>
-<div style="display:grid;grid-template-rows:1fr auto">
-<div class="fig"><svg id="svg" role="img" aria-label="Schnittbild am Stirnholz"></svg></div>
-<div class="leg" id="leg"></div>
-<div class="cmp" style="border:0;padding-top:0">Grau und durchgestrichen = fertig (aus dem Schnittplan oder durch Tippen aufs Teil). Orange umrandet = Brett mit Kern (rissgefährdet). Gestrichelt = Kurzware aus dem Stammfuß.</div>
-</div>
-</div>
+<div class="acts"><button id="reset">Einstellungen zurücksetzen</button></div></div>
 </div></section>
 
-<section class="band" style="padding-top:0" id="plansec"><div class="wrap">
-<h2>Schnittplan: was du wann sägst</h2>
-<p class="note" style="margin-top:0" id="hnote"></p>
-<div class="warn" id="warn"></div>
-<div class="plan">
-<div class="stepc" aria-live="polite">
-<div class="sn" id="sn"></div>
-<div class="sa" id="sa"></div>
-<div class="sh" id="sh"></div>
-<div class="sd" id="sd"></div>
-<div class="sr" id="sr"></div>
-<div class="acts"><button id="sprev">Zurück</button><button class="pri" id="snext">Erledigt, weiter</button></div>
-</div>
-<div>
-<div class="scroll"><table id="plt"><thead><tr><th class="n">Nr.</th><th>Schritt</th><th class="n">Höhe / Unterlage mm</th><th>Ergebnis</th><th>Erledigt</th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="print">Drucken / PDF</button><button id="copy">Schnittplan kopieren</button><button id="preset">Haken zurücksetzen</button><span class="toast" id="toast"></span></div>
-</div>
-</div>
-</div></section>
-
-<section class="band" style="padding-top:0" id="listsec"><div class="wrap grid2">
-<div>
-<h2>Schnittliste dieses Stamms</h2>
-<div class="scroll"><table id="ct"><thead><tr><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th><th>Lage</th><th class="n">Fertig</th></tr></thead><tbody></tbody></table></div>
-<p class="note">Lage: K = mit Kern (Mark im Brett, neigt zu Rissen), M = Mittelware, S = Seitenware (meist die schönste, kernfreie Ware).</p>
-</div>
-<div id="sortcol">
-<h2>Sortiment</h2>
-<div class="scroll"><table id="pt"><thead><tr><th></th><th>Bezeichnung</th><th class="n">Dicke</th><th class="n">Breite</th><th class="n">Muss Stk</th><th class="n">Baumk. %</th><th></th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="add">Eigenes Maß hinzufügen</button></div>
-<p class="note">Maße in mm, fertig getrocknet. Der Rechner gibt die Schwundzugabe der Holzart dazu. „Muss Stk“ = brauchst du auf jeden Fall, über die ganze Stammliste. Der Rechner plant diese Stücke fest ein und optimiert den Rest nach Ausbeute. „Baumk. %“ = erlaubte Baumkante für dieses Maß. Ist das Feld leer, gilt der Standard. Breite 0 = Brett mit freier Breite.</p>
-</div>
-</div></section>
-
-<section class="band" style="padding-top:0" id="logsec"><div class="wrap">
-<h2>Stammliste</h2>
-<div class="scroll"><table id="lt"><thead><tr><th class="n">Nr.</th><th>Holzart</th><th>Maße</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">Ausbeute</th><th class="n">Schnittholz m³</th><th></th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="logadd">Stamm hinzufügen</button><button id="logdup">Aktuellen Stamm kopieren</button><button id="lcsv">Stammliste als CSV</button><button id="tcsv">Gesamtmenge als CSV</button><span class="toast" id="ltoast"></span></div>
-<h2 style="margin-top:24px">Gesamtmenge aller Stämme</h2>
-<div class="scroll"><table id="tt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th></tr></thead><tbody></tbody></table></div>
-<p class="note" id="tnote"></p>
-</div></section>
-
-<section class="band" style="padding-top:0" id="stocksec"><div class="wrap">
-<h2>Lager</h2>
-<p class="note" style="margin-top:0">Fertig abgehakte Bretter kommen automatisch ins Lager. Nimmst du den Haken weg, wird das Brett wieder ausgebucht. Mit − und + kannst du von Hand korrigieren, zum Beispiel wenn du etwas verkaufst.</p>
-<div class="scroll"><table id="stt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th><th></th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="stcsv">Lager als CSV</button><button id="stcopy">Lager kopieren</button><button id="stclear">Lager leeren</button><span class="toast" id="sttoast"></span></div>
-</div></section>
-
-<section class="band" style="padding-top:0" id="photosec" hidden><div class="wrap">
-<h2>Durchmesser per Stirnfoto</h2>
-<p class="note" style="margin-top:0">Leg einen <b>gelben Zollstock</b> gerade und flach quer über die Stirnfläche, am besten durch die Mitte. Fotografiere dann gerade von vorn, Stamm in der Bildmitte und ganz im Bild. Der Rechner findet Zollstock und Stirnfläche selbst und trägt den Durchmesser ohne Rinde ein. Einmal am Zopf, einmal am Fuß.</p>
-<div class="acts"><label class="filebtn pri">Zopf fotografieren<input type="file" id="pfz" accept="image/*"></label><label class="filebtn pri">Fuß fotografieren<input type="file" id="pff" accept="image/*"></label><button id="pclose">Schließen</button></div>
-<div class="pwrap"><canvas id="pcv" width="10" height="10"></canvas></div>
-<p class="pmsg" id="pmsg">Noch kein Foto gewählt.</p>
-<div class="acts" id="pacts" hidden><button class="pri" id="pzopf">Als Zopf übernehmen</button><button id="pfuss">Als Fuß übernehmen</button></div>
-<details class="man" id="pman"><summary>Von Hand nachmessen (falls die Erkennung danebenliegt)</summary>
-<p class="note" style="margin-top:0">Tippe ins Foto: zuerst zwei Punkte auf dem Zollstock, dann den linken und rechten Rand des Holzes (ohne Rinde), dann den oberen und unteren Rand. Danach oben übernehmen.</p>
-<div class="acts"><label class="inl">Abstand der Zollstock-Punkte <input id="pref" type="number" value="20" step="1" min="1" style="width:5em"> cm</label><button id="pclr">Punkte neu</button></div>
-</details>
-</div></section>
-
-<section class="band" style="padding-top:0" id="woodsec"><div class="wrap">
+<section class="band" style="padding-top:0" id="woodsec" data-tab="einst"><div class="wrap">
 <h2>Holzarten und Schwund</h2>
-<p class="note" style="margin-top:0">Schwundzugabe in % vom frischen Holz bis lufttrocken. Trag deine Erfahrungswerte ein oder leg eigene Holzarten an. Bei technischer Trocknung rechnet der Rechner das 1,4-fache.</p>
-<div class="scroll"><table id="wt"><thead><tr><th>Holzart</th><th class="n">Schwund %</th><th></th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="margin-top:0">Schwundzugabe in % vom frischen Holz bis lufttrocken. Trag deine Erfahrungswerte ein oder leg eigene Holzarten an. Bei technischer Trocknung rechnet der Rechner das 1,4-fache. Trocknungszeit (Luft, im Stapel unter Dach) und Lattenabstand sind Richtwerte für den Stapelplan.</p>
+<div class="scroll"><table id="wt"><thead><tr><th>Holzart</th><th class="n">Schwund %</th><th class="n">Trocknung Monate je 25 mm</th><th class="n">Lattenabstand cm</th><th></th></tr></thead><tbody></tbody></table></div>
 <div class="acts"><button id="wadd">Holzart hinzufügen</button><button id="wreset">Richtwerte wiederherstellen</button></div>
 </div></section>
 
-<section class="band" style="padding-top:0" id="backsec"><div class="wrap">
+<section class="band" style="padding-top:0" id="bladesec" data-tab="einst"><div class="wrap">
+<h2>Sägeblatt</h2>
+<p class="note" style="margin-top:0">Jeder abgehakte Schnitt im Schnittplan wird mitgezählt (Schnittlänge in Metern). Ist das Intervall erreicht, erinnert der Rechner ans Schärfen oder Wechseln.</p>
+<div class="xin"><label>Schärfen nach <input id="x_bint" type="number" step="25" min="10"> m Schnittlänge</label></div>
+<p class="pmsg" id="bstat"></p>
+<div class="acts"><button class="pri" id="bdone">Blatt geschärft / gewechselt</button><button id="bminus">− 10 m</button><button id="bplus">+ 10 m</button><span class="toast" id="btoast2"></span></div>
+<div class="scroll"><table id="bht"><thead><tr><th>Datum</th><th class="n">Gesägt m</th><th>Vermerk</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="backsec" data-tab="einst"><div class="wrap">
 <h2>Datensicherung</h2>
 <p class="note" style="margin-top:0">Sichert alles in eine Datei: Stammliste, Sortiment, Holzarten, Lager, Einstellungen und abgehakte Schritte. Mit „Sicherung laden“ holst du alles zurück, zum Beispiel auf einem neuen Handy.</p>
 <div class="acts"><button id="bexp">Alle Daten sichern</button><label class="filebtn">Sicherung laden<input type="file" id="bimp" accept=".json,application/json"></label><span class="toast" id="btoast"></span></div>
 </div></section>
 
-<section class="band" style="padding-top:0" id="annahmen"><div class="wrap">
+<section class="band" style="padding-top:0" id="annahmen" data-tab="einst"><div class="wrap">
 <h2>Annahmen</h2>
 <ul class="note">
 <li>Die Hauptware wird mit dem Zopfdurchmesser ohne Rinde über die volle Länge gerechnet. Kurzware nutzt das dickere Stammende: Sie liegt über der obersten Lage, und das Sägeblatt schneidet sie nur am Stammfuß. Gerechnet wird mit einem gleichmäßig dicker werdenden Stamm.</li>
@@ -299,7 +396,7 @@ p.u.w{grid-column:1/-1;margin:0}
 {
 const $=id=>document.getElementById(id);
 const COLS=['#d98e2f','#f3cf7a','#b5523b','#8fb3ab','#c9a46b','#e9b9a0','#9c8a5e','#6f93c4','#e46f9a','#a3c46f'];
-const WOOD={fichte:['Fichte/Tanne',3],kiefer:['Kiefer',3],laerche:['Lärche',3],douglasie:['Douglasie',3],eiche:['Eiche',4],buche:['Buche',5],esche:['Esche',4],ahorn:['Ahorn',3.5],pappel:['Pappel',3.5],sonst:['Sonstige',3]};
+const WOOD={fichte:['Fichte/Tanne',3,4,50],kiefer:['Kiefer',3,4,50],laerche:['Lärche',3,5,50],douglasie:['Douglasie',3,5,50],eiche:['Eiche',4,12,40],buche:['Buche',5,8,40],esche:['Esche',4,8,40],ahorn:['Ahorn',3.5,6,40],pappel:['Pappel',3.5,4,45],sonst:['Sonstige',3,6,45]};
 const MACH={lumag:{kerf:2.4,mxd:76,hmin:50,hmax:660,mxl:3.1}};
 const LOGF=['mat','wood','dz','dz2','df','rh','rb','len','bark','bow','cnt'];
 const SETF=['uebt','uebw','dry','wane','short','minlen','minw','maxw','strat','ori','cantw','href','mach','kerf','mxd','hmin','hmax','mxl'];
@@ -307,7 +404,8 @@ const TXT=new Set(['mat','wood','dry','short','strat','ori','href','mach']);
 const LOG0={mat:'round',wood:'fichte',dz:45,dz2:0,df:52,rh:100,rb:200,len:3,bark:10,bow:0,cnt:1};
 const DEF={uebt:0,uebw:0,dry:'luft',wane:0,short:'1',minlen:1,minw:80,maxw:250,strat:'auto',ori:'auto',cantw:0,href:'bed',mach:'lumag',...MACH.lumag,
  prods:[{n:'Kantholz',t:100,w:100},{n:'Bohle',t:50,w:200},{n:'Bohle',t:50,w:150},{n:'Brett',t:24,w:150},{n:'Brett',t:24,w:100},{n:'Brett besäumt',t:24,w:0},{n:'Dachlatte',t:30,w:50}],
- logs:[{...LOG0}],cur:0,stock:{},woods:null};
+ logs:[{...LOG0}],cur:0,stock:{},woods:null,orders:[],blade:{m:0,a:0,int:300,hist:[]},
+ X:{feed:1,setup:30,rmf:1.4,spf:3,stw:1.2,lat:25,gap:2,sth:1.5,to:'',nr:'',note:'',src:'tot'}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=null;
 try{S=JSON.parse(localStorage.getItem('saege3'))}catch(e){}
@@ -316,6 +414,7 @@ for(const k in DEF)if(S[k]==null)S[k]=clone(DEF[k]);
 S.logs.forEach(l=>{for(const k in LOG0)if(l[k]==null)l[k]=LOG0[k]});
 if(!(S.cur<S.logs.length))S.cur=0;
 if(!S.woods)S.woods=clone(WOOD);
+const migW=()=>{for(const k in S.woods){const v=S.woods[k],d=WOOD[k]||['',3,6,45];if(v[2]==null)v[2]=d[2];if(v[3]==null)v[3]=d[3]}for(const k in DEF.X)if(S.X[k]==null)S.X[k]=DEF.X[k];for(const k in DEF.blade)if(S.blade[k]==null)S.blade[k]=clone(DEF.blade[k])};migW();
 if(S.mach==='lumag'&&S.hmax===620)S.hmax=660;
 const LG=()=>S.logs[S.cur];
 let R=null,ALL=[];
@@ -332,11 +431,11 @@ function save(){try{localStorage.setItem('saege3',JSON.stringify(S))}catch(e){}}
 
 /* ---- Eingaben ---- */
 function woodOpts(){$('wood').innerHTML=Object.entries(S.woods).map(([k,v])=>`<option value="${esc(k)}">${esc(v[0])} (${f1(+v[1])} %)</option>`).join('')}
-function fill(){woodOpts();renderWoods();LOGF.forEach(k=>$(k).value=LG()[k]);SETF.forEach(k=>$(k).value=S[k]);renderProds();mode()}
+function fill(){woodOpts();renderWoods();fillX();LOGF.forEach(k=>$(k).value=LG()[k]);SETF.forEach(k=>$(k).value=S[k]);renderProds();mode()}
 function mode(){const lg=LG();document.body.classList.toggle('rect',lg.mat==='rect');document.body.classList.toggle('round',lg.mat!=='rect');
  $('mname').textContent=(S.mach==='lumag'?'Lumag BSW 76 E':'eigene Werte')+`, Fuge ${mm(S.kerf)} mm`;
  const pc=pctOf(lg);$('shr').textContent=`Schwundzugabe ${f1(pc)} % (${wname(lg.wood)}): ein 24-mm-Brett wird mit ${mm(half(24*(1+pc/100)+S.uebt))} mm gesägt.`;
- $('logsel').innerHTML=S.logs.map((l,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>Stamm ${i+1} von ${S.logs.length}: ${esc(wname(l.wood))}, ${l.mat==='rect'?`${l.rh}×${l.rb} mm`:`⌀ ${l.dz}/${l.df} cm`}, ${lm(+l.len)} m${l.cnt>1?`, ${l.cnt} Stück`:''}</option>`).join('')}
+ $('logsel2').innerHTML=$('logsel').innerHTML=S.logs.map((l,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>Stamm ${i+1} von ${S.logs.length}: ${esc(wname(l.wood))}, ${l.mat==='rect'?`${l.rh}×${l.rb} mm`:`⌀ ${l.dz}/${l.df} cm`}, ${lm(+l.len)} m${l.cnt>1?`, ${l.cnt} Stück`:''}</option>`).join('')}
 const num=v=>parseFloat(String(v).replace(',','.'))||0;
 function readIn(k){const v=$(k).value;const val=TXT.has(k)?v:num(v);if(LOGF.includes(k))LG()[k]=val;else S[k]=val;save();mode()}
 function renderProds(){
@@ -345,13 +444,14 @@ $('pt').addEventListener('input',e=>{const m=e.target.id.match(/^p([ndwmk])(\d+)
  if(m[1]==='n')p.n=v;else if(m[1]==='k')p.bk=v===''?null:Math.max(0,Math.min(50,num(v)));else p[{d:'t',w:'w',m:'m'}[m[1]]]=Math.max(0,Math.round(num(v)*10)/10);save();schedule()});
 $('pt').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.prods.splice(+d,1);save();renderProds();run()});
 $('add').onclick=()=>{S.prods.push({n:'Eigenes Maß',t:30,w:120,m:1});save();renderProds();run()};
-$('reset').onclick=()=>{const keep={prods:S.prods,logs:S.logs,cur:S.cur,stock:S.stock,woods:S.woods};S=Object.assign(clone(DEF),keep);save();fill();run()};
+$('reset').onclick=()=>{const keep={prods:S.prods,logs:S.logs,cur:S.cur,stock:S.stock,woods:S.woods,orders:S.orders,blade:S.blade,X:S.X};S=Object.assign(clone(DEF),keep);save();fill();run()};
 $('calc').onclick=()=>run();
 [...LOGF,...SETF].forEach(k=>$(k).addEventListener('change',()=>{
  if(k==='mach'&&$('mach').value==='lumag')Object.entries(MACH.lumag).forEach(([a,v])=>{$(a).value=v;S[a]=v});
  if(['kerf','mxd','hmin','hmax','mxl'].includes(k))$('mach').value='custom',S.mach='custom';
  readIn(k);if(k==='wane')renderProds();run()}));
 $('logsel').onchange=()=>{S.cur=+$('logsel').value;save();fill();run()};
+$('logsel2').onchange=()=>{S.cur=+$('logsel2').value;save();fill();run()};
 let tm;function schedule(){clearTimeout(tm);tm=setTimeout(run,350)}
 
 /* ---- Rechenkern ---- */
@@ -484,9 +584,9 @@ function shimDet(d,flat){const L=R.L;
  const pts=[];for(let x=1;x<L-.05;x+=1)pts.push(`${lm(x)} m vom Fuß: ${mm(Math.round(d*x/L))} mm`);
  return`Zopfende ${mm(Math.round(d))} mm hoch unterlegen (Keil oder Brettchen unter die Auflage am Zopf), damit die Stammmitte waagerecht liegt.`+(pts.length?` Stützt du dazwischen ab, dort unterlegen: ${pts.join(', ')}.`:'')+' Danach mit der Wasserwaage an beiden Stirnseiten prüfen: Kern gleich hoch über der Auflage.'}
 /* ---- Fortschritt, Lager ---- */
-let cur=0,done=new Set(),manual=new Set(),booked=new Set(),sig='',noEdge=new Set();
+let cur=0,done=new Set(),manual=new Set(),booked=new Set(),bl=new Set(),sig='',noEdge=new Set();
 let PG={};try{PG=JSON.parse(localStorage.getItem('saegeplan2'))||{}}catch(e){}
-function keep(){PG[sig]={done:[...done],manual:[...manual],booked:[...booked],cur,t:Date.now()};const ks=Object.keys(PG);if(ks.length>30)ks.sort((a,b)=>PG[a].t-PG[b].t).slice(0,ks.length-30).forEach(x=>delete PG[x]);try{localStorage.setItem('saegeplan2',JSON.stringify(PG))}catch(e){}}
+function keep(){PG[sig]={done:[...done],manual:[...manual],booked:[...booked],bl:[...bl],cur,t:Date.now()};const ks=Object.keys(PG);if(ks.length>30)ks.sort((a,b)=>PG[a].t-PG[b].t).slice(0,ks.length-30).forEach(x=>delete PG[x]);try{localStorage.setItem('saegeplan2',JSON.stringify(PG))}catch(e){}}
 function status(){const sawn=new Set(),fin=new Set();if(R&&R.plan)done.forEach(i=>{const q=R.plan[i];if(!q||!q.key)return;if(q.kind==='edge')fin.add(q.key);else{sawn.add(q.key);if(noEdge.has(q.key))fin.add(q.key)}});return{sawn,fin}}
 const skey=o=>[R.lg.wood,o.bd.p.n,o.bd.p.t,o.bd.w,o.bd.len||R.L].join('|');
 function book(){const ST=status(),F=new Set(),by={};R.places.forEach(o=>{by[o.id]=o;if(ST.fin.has(o.key)||manual.has(o.id))F.add(o.id)});
@@ -520,6 +620,7 @@ function run(){
  const bad=seq.filter(x=>x.bad);
  if(bad.length)w.push(`${bad.length} Schnitt${bad.length>1?'e liegen':' liegt'} außerhalb des Hubs ${mm(S.hmin)}–${mm(S.hmax)} mm. Werkstück unterlegen oder Rest drehen.`);
  $('warn').textContent=w.join(' ');
+ extras();
  $('pinfo').textContent=`Stamm ${S.cur+1}: ${wname(lg.wood)}, ${R.rect?`${lg.rh}×${lg.rb} mm`:`Zopf ${lg.dz} cm, Fuß ${lg.df} cm`}, ${lm(+lg.len)} m, ${R.n} Stück · Fuge ${mm(S.kerf)} mm · Ausbeute ${f1(st.yld*100)} % · ${new Date().toLocaleDateString('de-DE')}`;
 }
 function renderList(){
@@ -613,13 +714,13 @@ function buildPlan(seq){
   let det;
   if(full!=null){const cs=cuts.filter(c=>c<full-.5);if(!cs.length){noEdge.add(x.key);return}det=`Kanten sind gerade. Ab einer Kante bei ${cs.map(mm).join(' · ')} mm schneiden`}
   else det=`Eine Baumkante gerade abschneiden (Bezugskante), dann ab Bezugskante bei ${cuts.map(mm).join(' · ')} mm schneiden`+(l.short?`. Auf ${lm(l.short)} m ablängen`:'');
-  P.push({kind:'edge',key:x.key,txt:`Lage ${x.n} besäumen`,det,res:l.boards.map(d=>`${d.p.n} ${d.p.t}×${d.w}${d.len?` (${lm(d.len)} m)`:''}`).join(', ')})});
+  P.push({kind:'edge',key:x.key,nc:full!=null?cuts.filter(c=>c<full-.5).length:cuts.length+1,len:l.short||R.L,h:l.t,txt:`Lage ${x.n} besäumen`,det,res:l.boards.map(d=>`${d.p.n} ${d.p.t}×${d.w}${d.len?` (${lm(d.len)} m)`:''}`).join(', ')})});
  if(P[P.length-1]===eh)P.pop();
  let nr=0;P.forEach(q=>{if(q.kind!=='turn')q.nr=++nr});
  const ns=JSON.stringify([S.cur,R.lg,P.map(q=>q.txt+(q.x?q.x.c:'')+(q.det||''))]);
- if(ns!==sig){sig=ns;const o=PG[sig];if(o){done=new Set(o.done);manual=new Set(o.manual);booked=new Set(o.booked||[]);cur=o.cur}else{done=new Set();manual=new Set();booked=new Set();cur=P.findIndex(q=>q.kind!=='turn')}}
+ if(ns!==sig){sig=ns;const o=PG[sig];if(o){done=new Set(o.done);manual=new Set(o.manual);booked=new Set(o.booked||[]);bl=new Set(o.bl||o.done);cur=o.cur}else{done=new Set();manual=new Set();booked=new Set();bl=new Set();cur=P.findIndex(q=>q.kind!=='turn')}}
  R.plan=P;refresh()}
-function refresh(){if(!R||!R.plan)return;book();keep();renderPlan();draw();renderList();renderStock()}
+function refresh(){if(!R||!R.plan)return;book();bladeCount();keep();renderPlan();draw();renderList();renderStock()}
 function renderPlan(){
  const P=R.plan;
  $('plt').tBodies[0].innerHTML=P.map((q,i)=>q.kind==='turn'?`<tr class="ph" data-i="${i}"><td></td><td colspan="4">${esc(q.txt)}</td></tr>`:
@@ -629,12 +730,12 @@ function renderPlan(){
  $('sn').textContent=`Schritt ${q.nr} von ${tot} · ${ph}`;$('sa').textContent=q.txt;
  $('sh').innerHTML=q.x?`${esc(hTxt(q.x))}<small>mm${S.href==='mid'?' ab Mitte':' Blatthöhe'}</small>`:q.big?`↑ ${mm(q.big)}<small>mm unterlegen</small>`:'';
  $('sd').textContent=(q.det||'')+(q.x&&q.x.bad?' Achtung: außerhalb des Hubbereichs.':'');
- $('sr').textContent='Ergebnis: '+q.res;
+ $('sr').textContent='Ergebnis: '+q.res+(bladeDue()?' · '+bladeDue():'');
  $('sprev').disabled=P.findIndex(z=>z.kind!=='turn')>=cur}
 const step=d=>{const P=R.plan;let i=cur;do{i+=d}while(P[i]&&P[i].kind==='turn');if(P[i])cur=i};
 $('snext').onclick=()=>{if(!R||!R.plan)return;done.add(cur);step(1);refresh()};
 $('sprev').onclick=()=>{if(R&&R.plan){step(-1);refresh()}};
-$('preset').onclick=()=>{if(!R)return;done=new Set();manual=new Set();cur=R.plan.findIndex(q=>q.kind!=='turn');refresh()};
+$('preset').onclick=()=>{if(!R)return;done=new Set();manual=new Set();bl=new Set();booked=new Set();cur=R.plan.findIndex(q=>q.kind!=='turn');refresh()};
 $('plt').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr||!R)return;const i=+tr.dataset.i;if(R.plan[i].kind==='turn')return;
  if(e.target.type==='checkbox'){e.target.checked?done.add(i):done.delete(i)}else cur=i;refresh()});
 $('copy').onclick=async()=>{if(!R||!R.plan)return;const mid=S.href==='mid';
@@ -644,11 +745,102 @@ $('print').onclick=()=>{const inFrame=(()=>{try{return window.self!==window.top}
  if(inFrame){$('toast').textContent='Im Claude-Fenster ist Drucken gesperrt. In deiner App (GitHub-Seite) geht es: Drucken, dann „Als PDF sichern“ oder Teilen.';return}
  try{window.print()}catch(e){$('toast').textContent='Drucken nicht möglich.'}};
 
+/* ---- Reste, Sägezeit ---- */
+function cutsOf(Rx){const b=Rx.best,k=Rx.k,L=Rx.L,cuts=[],edge=[];const add=(w,len,e)=>{if(w>1)(e?edge:cuts).push({w,len})};
+ const lenOf=l=>l.short||L;
+ const edg=(l,full)=>{const n=l.boards.length;if(!n)return;const tot=l.boards.reduce((a,c)=>a+c.wc,0)+k*(n-1);const nc=full!=null&&!l.short&&tot>=full-.5?n-1:full!=null&&!l.short?n:n+1;for(let i=0;i<nc;i++)add(l.t,lenOf(l),1)};
+ const stack=(ls,top,bottom,ch,full,mult)=>{const S2=[...ls].sort((a,c)=>c.p-a.p);let s=top;
+  S2.forEach(l=>{const tp=l.p+l.t;for(let m=0;m<mult;m++){if(s>tp+.2)add(ch(tp),lenOf(l));if(l.p>bottom+.01)add(ch(l.p),lenOf(l))}s=l.p-k});
+  for(let m=0;m<mult;m++)S2.forEach(l=>edg(l,full))};
+ if(Rx.rect){stack(b.main,b.H/2,-b.H/2,()=>b.Wd,b.Wd,1)}
+ else{const G=Rx.geo,md=(1+G.tapO)/2,Ax=(G.ax0+G.bk)*md-G.bk,Ay=(G.ay0+G.bk)*md-G.bk;const cy=o=>2*Ax*Math.sqrt(Math.max(0,1-(o/Ay)**2)),cx=o=>2*Ay*Math.sqrt(Math.max(0,1-(o/Ax)**2));
+  if(b.type==='live')stack(b.main,Ay,-Ay,cy,null,1);
+  else{const h=b.cw/2;stack(b.side||[],Ax,h,cx,null,2);add(cx(h),L);add(cx(h),L);stack(b.main,Ay,-Ay,o=>Math.min(b.cw,cy(o)),b.cw,1)}}
+ const all=cuts.concat(edge),X=S.X;const v=w=>Math.max(.01,X.feed)*Math.min(3,300/Math.max(w,50));
+ const sp=k*all.reduce((a,c)=>a+c.w*c.len,0)/1e6,m=all.reduce((a,c)=>a+c.len,0),t=all.reduce((a,c)=>a+c.len/v(c.w),0)+all.length*X.setup/60;
+ return{n:all.length,nh:cuts.length,ne:edge.length,sp,m,t}}
+const tfmt=mi=>mi<60?`${Math.round(mi)} min`:`${Math.floor(mi/60)} h ${String(Math.round(mi%60)).padStart(2,'0')} min`;
+function renderEval(){let T={v:0,b:0,sp:0,n:0,m:0,t:0,c:0};const X=S.X;
+ const rows=S.logs.map((l,i)=>{const Rx=ALL[i];if(!Rx)return`<tr><td class="n">${i+1}</td><td colspan="9">keine Berechnung</td></tr>`;const n=Math.max(1,Math.round(l.cnt)),st=stats(Rx),c=cutsOf(Rx),br=Math.max(0,Rx.vlog-st.vol-c.sp);
+  T.v+=st.vol*n;T.b+=br*n;T.sp+=c.sp*n;T.n+=c.n*n;T.m+=c.m*n;T.t+=c.t*n;T.c+=n;
+  return`<tr class="${i===S.cur?'cur':''}"><td class="n">${i+1}</td><td>${esc(wname(l.wood))}, ${l.mat==='rect'?`${l.rh}×${l.rb} mm`:`⌀ ${l.dz}/${l.df} cm`}, ${lm(+l.len)} m</td><td class="n">${n}</td><td class="n">${f1(st.vol*n,3)}</td><td class="n">${f1(br*n,3)}</td><td class="n">${f1(br*n*X.rmf,2)}</td><td class="n">${f1(c.sp*n,3)} (${f1(c.sp*n*X.spf,2)})</td><td class="n">${c.nh}+${c.ne}${n>1?' je St.':''}</td><td class="n">${f1(c.m*n,0)}</td><td class="n">${tfmt(c.t*n)}</td></tr>`});
+ $('et').tBodies[0].innerHTML=rows.join('')+`<tr><td></td><td><b>Summe</b></td><td class="n"><b>${T.c}</b></td><td class="n"><b>${f1(T.v,3)}</b></td><td class="n"><b>${f1(T.b,3)}</b></td><td class="n"><b>${f1(T.b*X.rmf,2)}</b></td><td class="n"><b>${f1(T.sp,3)} (${f1(T.sp*X.spf,2)})</b></td><td class="n"><b>${T.n}</b></td><td class="n"><b>${f1(T.m,0)}</b></td><td class="n"><b>${tfmt(T.t)}</b></td></tr>`}
+/* ---- Gesamtmenge als Liste ---- */
+function totals(){const agg={};S.logs.forEach((l,i)=>{const Rx=ALL[i];if(!Rx)return;const n=Math.max(1,Math.round(l.cnt));place(Rx).forEach(o=>{const len=o.bd.len||Rx.L,key=[l.wood,o.bd.p.n,o.bd.p.t,o.bd.w,len].join('|');const a=(agg[key]=agg[key]||{wood:l.wood,n:o.bd.p.n,t:o.bd.p.t,w:o.bd.w,len,c:0});a.c+=n})});
+ return Object.values(agg).sort((a,b)=>a.wood.localeCompare(b.wood)||b.t-a.t||b.len-a.len||b.w-a.w)}
+/* ---- Stapelplan ---- */
+function renderDry(){const X=S.X,g={};
+ totals().forEach(a=>{const k=a.wood+'|'+a.t+'|'+a.len;const e=(g[k]=g[k]||{wood:a.wood,t:a.t,len:a.len,c:0,wsum:0});e.c+=a.c;e.wsum+=a.c*(a.w+X.gap*10)});
+ const es=Object.values(g);if(!es.length){$('dt').tBodies[0].innerHTML='<tr><td colspan="10">Noch kein Schnittholz geplant.</td></tr>';return}
+ let LT=0;
+ $('dt').tBodies[0].innerHTML=es.map(e=>{const wd=WD(e.wood),sp=Math.max(20,+wd[3]||45),lag=Math.max(1,Math.ceil(e.wsum/(Math.max(.3,X.stw)*1000))),hgt=lag*(e.t+X.lat)/1000,st=Math.max(1,Math.ceil(hgt/Math.max(.3,X.sth)));
+  const per=Math.ceil(e.len*100/sp-1e-9)+1,lat=per*lag;LT+=lat;const mo=(+wd[2]||6)*Math.pow(e.t/25,1.5),dry=mo<12?`${Math.max(1,Math.round(mo))} Monate`:`${f1(mo/12,1)} Jahre`;
+  return`<tr><td>${esc(wname(e.wood))}</td><td class="n">${e.t}</td><td class="n">${lm(e.len)}</td><td class="n">${e.c}</td><td class="n">${lag}</td><td class="n">${f1(hgt,2)}</td><td class="n">${st}</td><td class="n">${per} je Lage, ${lat}</td><td class="n">${sp} cm</td><td class="n">${dry}</td></tr>`}).join('')+
+  `<tr><td colspan="7"><b>Stapellatten gesamt</b> (${mm(S.X.lat)} mm dick, Länge ≈ Stapelbreite ${lm(S.X.stw)} m)</td><td class="n"><b>${LT}</b></td><td colspan="2"></td></tr>`}
+/* ---- Sägeblatt ---- */
+const stepM=q=>q.kind==='edge'?(q.nc||0)*(q.len||R.L):q.kind==='cut'&&q.x?((q.x.l&&q.x.l.short)||R.L):0;
+function bladeCount(){let d=0;done.forEach(i=>{if(!bl.has(i)){bl.add(i);d+=stepM(R.plan[i]||{})}});[...bl].forEach(i=>{if(!done.has(i)){bl.delete(i);d-=stepM(R.plan[i]||{})}});if(d){S.blade.m=Math.max(0,S.blade.m+d);save();renderBlade()}}
+function bladeDue(){const b=S.blade;if(!(b.int>0))return'';if(b.m>=b.int)return`Sägeblatt schärfen oder wechseln: ${f1(b.m,0)} m gesägt (Intervall ${f1(b.int,0)} m).`;if(b.m>=.9*b.int)return`Sägeblatt bald schärfen: ${f1(b.m,0)} von ${f1(b.int,0)} m.`;return''}
+function renderBlade(){const b=S.blade,d=bladeDue();{const c=$('btop'),q=b.int>0?b.m/b.int:0;$('btopt').textContent=`Sägeblatt ${f1(b.m,0)}`+(b.int>0?` / ${f1(b.int,0)} m`:' m');$('btopb').style.width=Math.min(100,q*100)+'%';c.className='bchip'+(q>=1?' bad':q>=.9?' warn':'');c.title=d||'Sägeblatt-Zähler'}$('bstat').textContent=`Seit dem letzten Schärfen gesägt: ${f1(b.m,0)} m Schnittlänge`+(b.int>0?` von ${f1(b.int,0)} m (${f1(Math.min(999,b.m/b.int*100),0)} %).`:'.')+(d?' '+d:'');$('bstat').className='pmsg'+(d?' warn':'');
+ $('bht').tBodies[0].innerHTML=b.hist.length?b.hist.slice().reverse().map(h=>`<tr><td>${new Date(h.d).toLocaleDateString('de-DE')}</td><td class="n">${f1(h.m,0)}</td><td class="n">${h.what?esc(h.what):''}</td></tr>`).join(''):'<tr><td colspan="3">Noch kein Wechsel eingetragen.</td></tr>'}
+$('bdone').onclick=()=>{S.blade.hist.push({d:Date.now(),m:S.blade.m,what:'geschärft / gewechselt'});if(S.blade.hist.length>50)S.blade.hist.shift();S.blade.m=0;save();renderBlade();if(R)renderPlan();$('btoast2').textContent='Zähler auf 0 gesetzt.'};
+$('bminus').onclick=()=>{S.blade.m=Math.max(0,S.blade.m-10);save();renderBlade()};
+$('bplus').onclick=()=>{S.blade.m+=10;save();renderBlade()};
+/* ---- Aufträge ---- */
+let OA=null;const PCACHE=new Map();
+function renderOrders(){$('ot').tBodies[0].innerHTML=S.orders.length?S.orders.map((o,i)=>`<tr><td><input class="wide" id="on${i}" value="${esc(o.n)}" aria-label="Bezeichnung"></td><td class="n"><input id="ot${i}" type="number" step="1" value="${o.t}" aria-label="Dicke mm"></td><td class="n"><input id="ow${i}" type="number" step="1" value="${o.w}" aria-label="Breite mm"></td><td class="n"><input id="ol${i}" type="number" step="0.1" value="${o.len}" aria-label="Länge m"></td><td class="n"><input id="oc${i}" type="number" step="1" min="1" value="${o.c}" aria-label="Stück"></td><td><button data-odel="${i}" aria-label="Auftrag entfernen">✕</button></td></tr>`).join(''):'<tr><td colspan="6">Noch keine Aufträge.</td></tr>'}
+$('ot').addEventListener('input',e=>{const m=e.target.id.match(/^o([ntwlc])(\d+)$/);if(!m)return;const o=S.orders[+m[2]];const v=e.target.value;if(m[1]==='n')o.n=v;else o[{t:'t',w:'w',l:'len',c:'c'}[m[1]]]=Math.max(0,num(v));OA=null;save()});
+$('ot').addEventListener('click',e=>{const d=e.target.dataset.odel;if(d==null)return;S.orders.splice(+d,1);OA=null;save();renderOrders();renderLS()});
+$('oadd').onclick=()=>{S.orders.push({n:'Balken',t:100,w:100,len:3,c:6});save();renderOrders();renderLS()};
+function perLog(i,o){const lg=S.logs[i];if(!(o.t>0&&o.w>0&&o.len>0)||+lg.len<o.len-1e-9)return 0;const fl=Math.floor(+lg.len/o.len+1e-9);
+ const key=JSON.stringify([lg,o.t,o.w,S.kerf,S.dry,S.uebt,S.uebw,pctOf(lg)]);if(!PCACHE.has(key)){const sv={prods:S.prods,short:S.short,strat:S.strat,wane:S.wane};let n=0;
+  try{S.prods=[{n:o.n,t:o.t,w:o.w,m:0,bk:0}];S.short='0';S.strat='auto';S.wane=0;const Rx=compute(lg,[]);n=Rx?place(Rx).length:0}finally{Object.assign(S,sv)}PCACHE.set(key,n)}
+ return PCACHE.get(key)*fl}
+$('orun').onclick=()=>{if(!S.orders.length){$('otoast').textContent='Erst einen Auftrag eintragen.';return}$('otoast').textContent='Rechne …';
+ setTimeout(()=>{const units=[];S.logs.forEach((l,i)=>{const n=Math.max(1,Math.round(l.cnt));for(let j=0;j<n;j++)units.push({i,used:0})});
+  const vl=i=>ALL[i]?ALL[i].vlog:1e9;
+  OA=S.orders.map((o,oi)=>({o,oi,got:0,from:{},minL:1e9})).sort((a,b)=>b.o.t*b.o.w-a.o.t*a.o.w);
+  OA.forEach(a=>{const cand=units.filter(u=>!u.used).map(u=>({u,p:perLog(u.i,a.o)})).filter(c=>c.p>0).sort((x,y)=>vl(x.u.i)/x.p-vl(y.u.i)/y.p||x.u.i-y.u.i);
+   for(const c of cand){if(a.got>=a.o.c)break;c.u.used=1;a.got+=c.p;a.from[c.u.i]=(a.from[c.u.i]||0)+1;a.minL=Math.min(a.minL,Math.floor(+S.logs[c.u.i].len/a.o.len+1e-9))}});
+  OA.sort((a,b)=>a.oi-b.oi);renderOA();$('otoast').textContent='Zugeordnet.'},20)};
+function renderOA(){if(!OA)return;$('oat').tBodies[0].innerHTML=OA.map(a=>`<tr><td>${esc(a.o.n)} ${a.o.t}×${a.o.w} mm, ${lm(a.o.len)} m</td><td class="n">${a.o.c}</td><td class="n">${a.got}</td><td>${Object.entries(a.from).map(([i,c])=>`Stamm ${+i+1}${c>1?` (${c}×)`:''}`).join(', ')||'kein passender Stamm'}</td><td class="n ${a.got<a.o.c?'due':''}">${Math.max(0,a.o.c-a.got)||''}</td></tr>`).join('')}
+$('omust').onclick=()=>{if(!S.orders.length)return;S.orders.forEach(o=>{const a=OA&&OA.find(x=>x.o===o);const f=a&&a.minL<1e9?Math.max(1,a.minL):1;const m=Math.ceil(o.c/f);
+  let p=S.prods.find(p=>p.n===o.n&&p.t===o.t&&p.w===o.w);if(!p){p={n:o.n,t:o.t,w:o.w,m:0,bk:0};S.prods.push(p)}p.m=m});
+ save();renderProds();run();$('otoast').textContent='Im Sortiment als Muss-Maße eingetragen.'};
+/* ---- Holzliste / Lieferschein ---- */
+function lsRows(){const src=S.X.src;
+ if(src==='stock')return Object.values(S.stock).map(e=>({wood:wname(e.wood),n:e.n,t:e.t,w:e.w,len:e.len,c:e.c}));
+ if(src==='ord')return S.orders.map(o=>({wood:'',n:o.n,t:o.t,w:o.w,len:o.len,c:o.c}));
+ return totals().map(a=>({...a,wood:wname(a.wood)}))}
+function renderLS(){const rs=lsRows(),X=S.X;let c=0,v=0;
+ $('lst').tBodies[0].innerHTML=(rs.length?rs.map((r,i)=>{const vv=r.c*r.t*r.w*r.len/1e6;c+=r.c;v+=vv;return`<tr><td class="n">${i+1}</td><td>${esc(r.wood)}</td><td>${esc(r.n)}</td><td class="n">${r.t}×${r.w}</td><td class="n">${lm(r.len)}</td><td class="n">${r.c}</td><td class="n">${f1(vv,3)}</td></tr>`}).join(''):'<tr><td colspan="7">Keine Einträge.</td></tr>')+
+  `<tr><td colspan="5"><b>Summe</b></td><td class="n"><b>${c}</b></td><td class="n"><b>${f1(v,3)}</b></td></tr>`;
+ $('lshtxt').innerHTML=`<b>Holzliste${X.nr?' / Lieferschein Nr. '+esc(X.nr):''}</b> · ${new Date().toLocaleDateString('de-DE')}`+(X.to?`<br>Empfänger: ${esc(X.to)}`:'')+(X.note?`<br>${esc(X.note)}`:'')}
+const lsText=()=>{const rs=lsRows();return[`Holzliste${S.X.nr?' / Lieferschein Nr. '+S.X.nr:''} ${new Date().toLocaleDateString('de-DE')}`,S.X.to?'Empfänger: '+S.X.to:'',S.X.note,'','Pos.\tHolzart\tSortiment\tMaß mm\tLänge m\tStück\tm³',...rs.map((r,i)=>[i+1,r.wood,r.n,r.t+'×'+r.w,lm(r.len),r.c,f1(r.c*r.t*r.w*r.len/1e6,3)].join('\t')),`Summe\t\t\t\t\t${rs.reduce((s,r)=>s+r.c,0)}\t${f1(rs.reduce((s,r)=>s+r.c*r.t*r.w*r.len/1e6,0),3)}`].filter((x,i)=>x!==''||i===3).join('\n')};
+$('lsprint').onclick=()=>{const fr=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+ if(fr){$('lstoast').textContent='Im Claude-Fenster ist Drucken gesperrt. In deiner App (GitHub-Seite) geht es: Drucken, dann „Als PDF sichern“ oder Teilen.';return}
+ renderLS();document.body.classList.add('pls');const off=()=>document.body.classList.remove('pls');window.addEventListener('afterprint',off,{once:true});try{window.print()}catch(e){}setTimeout(off,1500)};
+$('lscopy').onclick=async()=>{try{await navigator.clipboard.writeText(lsText());$('lstoast').textContent='Kopiert.'}catch(e){$('lstoast').textContent='Kopieren nicht erlaubt.'}};
+$('lscsv').onclick=()=>{const rs=lsRows();saveFile(`holzliste-${today()}.csv`,csv([['Pos.','Holzart','Sortiment','Dicke mm','Breite mm','Länge m','Stück','m³'],...rs.map((r,i)=>[i+1,r.wood,r.n,r.t,r.w,dnum(r.len,2),r.c,dnum(r.c*r.t*r.w*r.len/1e6,3)])]),'text/csv;charset=utf-8','lstoast')};
+/* ---- Einstellungen der Zusatzteile ---- */
+const XT=new Set(['to','nr','note','src']);
+function fillX(){for(const k in S.X){const e=$('x_'+k);if(e)e.value=S.X[k]}$('x_bint').value=S.blade.int;renderOrders();OA=null;$('oat').tBodies[0].innerHTML='<tr><td colspan="5">Noch nicht zugeordnet. Auf „Stämme zuordnen“ tippen.</td></tr>';renderBlade()}
+for(const k in DEF.X){const e=$('x_'+k);if(!e)continue;e.addEventListener(XT.has(k)?'input':'change',()=>{S.X[k]=XT.has(k)?e.value:Math.max(0,num(e.value));save();extras()})}
+$('x_bint').addEventListener('change',()=>{S.blade.int=Math.max(0,num($('x_bint').value));save();renderBlade();if(R)renderPlan()});
+function extras(){try{renderEval();renderDry();renderLS();renderBlade();const d=bladeDue();if(d&&!$('warn').textContent.includes('Sägeblatt'))$('warn').textContent=($('warn').textContent+' '+d).trim()}catch(e){console.error(e)}}
+
+
+/* ---- Reiter ---- */
+const TABS=['stamm','plan','auftr','brenn','lager','einst'];
+function goTab(t,top){if(!TABS.includes(t))t='stamm';document.body.dataset.t=t;document.querySelectorAll('#tabs [data-go]').forEach(b=>{b.classList.toggle('on',b.dataset.go===t);if(b.dataset.go===t&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'nearest'})});try{localStorage.setItem('saegetab',t)}catch(e){}if(top!==false)window.scrollTo({top:0});requestAnimationFrame(()=>draw())}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goTab(b.dataset.go)});
+$('btop').onclick=()=>{goTab('einst',false);$('bladesec').scrollIntoView({behavior:'smooth'})};
+{let t='stamm';try{t=localStorage.getItem('saegetab')||'stamm'}catch(e){}goTab(t,false)}
 /* ---- Holzarten ---- */
-function renderWoods(){$('wt').tBodies[0].innerHTML=Object.entries(S.woods).map(([k,v])=>`<tr><td><input id="wn_${esc(k)}" data-wk="${esc(k)}" data-f="0" value="${esc(v[0])}" aria-label="Holzart"></td><td class="n"><input data-wk="${esc(k)}" data-f="1" type="number" step="0.5" min="0" max="15" value="${v[1]}" aria-label="Schwund %" style="width:5em"></td><td><button data-wdel="${esc(k)}" aria-label="Holzart entfernen" ${Object.keys(S.woods).length<2?'disabled':''}>✕</button></td></tr>`).join('')}
-$('wt').addEventListener('input',e=>{const k=e.target.dataset.wk;if(k==null||!S.woods[k])return;if(e.target.dataset.f==='0')S.woods[k][0]=e.target.value;else S.woods[k][1]=Math.max(0,num(e.target.value));save();woodOpts();$('wood').value=LG().wood;mode();schedule()});
+function renderWoods(){$('wt').tBodies[0].innerHTML=Object.entries(S.woods).map(([k,v])=>`<tr><td><input id="wn_${esc(k)}" data-wk="${esc(k)}" data-f="0" value="${esc(v[0])}" aria-label="Holzart"></td><td class="n"><input data-wk="${esc(k)}" data-f="1" type="number" step="0.5" min="0" max="15" value="${v[1]}" aria-label="Schwund %" style="width:5em"></td><td class="n"><input data-wk="${esc(k)}" data-f="2" type="number" step="1" min="1" max="48" value="${v[2]}" aria-label="Trocknung Monate je 25 mm" style="width:5em"></td><td class="n"><input data-wk="${esc(k)}" data-f="3" type="number" step="5" min="20" max="100" value="${v[3]}" aria-label="Lattenabstand cm" style="width:5em"></td><td><button data-wdel="${esc(k)}" aria-label="Holzart entfernen" ${Object.keys(S.woods).length<2?'disabled':''}>✕</button></td></tr>`).join('')}
+$('wt').addEventListener('input',e=>{const k=e.target.dataset.wk;if(k==null||!S.woods[k])return;const fi=+e.target.dataset.f;if(fi===0)S.woods[k][0]=e.target.value;else S.woods[k][fi]=Math.max(0,num(e.target.value));save();if(fi>1){extras();return}woodOpts();$('wood').value=LG().wood;mode();schedule()});
 $('wt').addEventListener('click',e=>{const k=e.target.dataset.wdel;if(k==null||Object.keys(S.woods).length<2)return;delete S.woods[k];const f=Object.keys(S.woods)[0];S.logs.forEach(l=>{if(!S.woods[l.wood])l.wood=f});save();fill();run()});
-$('wadd').onclick=()=>{const k='w'+Date.now().toString(36);S.woods[k]=['Neue Holzart',3];save();renderWoods();woodOpts();$('wood').value=LG().wood;const el=document.getElementById('wn_'+k);if(el)el.focus()};
+$('wadd').onclick=()=>{const k='w'+Date.now().toString(36);S.woods[k]=['Neue Holzart',3,6,45];save();renderWoods();woodOpts();$('wood').value=LG().wood;const el=document.getElementById('wn_'+k);if(el)el.focus()};
 $('wreset').onclick=()=>{Object.entries(WOOD).forEach(([k,v])=>S.woods[k]=v.slice());save();fill();run()};
 
 /* ---- Dateien: CSV und Sicherung ---- */
@@ -674,7 +866,7 @@ $('stcsv').onclick=()=>{const rows=[['Holzart','Sortiment','Dicke mm','Breite mm
 $('bexp').onclick=()=>saveFile(`schnittrechner-sicherung-${today()}.json`,JSON.stringify({app:'schnittrechner',version:1,date:new Date().toISOString(),data:S,progress:PG},null,1),'application/json','btoast');
 $('bimp').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);const d=o&&o.data;
   if(!d||!Array.isArray(d.prods)||!Array.isArray(d.logs)||!d.logs.length)throw 0;
-  S=d;for(const k in DEF)if(S[k]==null)S[k]=clone(DEF[k]);S.logs.forEach(l=>{for(const k in LOG0)if(l[k]==null)l[k]=LOG0[k]});if(!S.woods)S.woods=clone(WOOD);if(!(S.cur<S.logs.length))S.cur=0;
+  S=d;for(const k in DEF)if(S[k]==null)S[k]=clone(DEF[k]);S.logs.forEach(l=>{for(const k in LOG0)if(l[k]==null)l[k]=LOG0[k]});if(!S.woods)S.woods=clone(WOOD);migW();if(!(S.cur<S.logs.length))S.cur=0;
   PG=o.progress||{};sig='';CACHE.clear();save();try{localStorage.setItem('saegeplan2',JSON.stringify(PG))}catch(x){}
   fill();run();$('btoast').textContent=`Sicherung vom ${o.date?new Date(o.date).toLocaleDateString('de-DE'):'?'} geladen: ${S.logs.length} Stämme, ${Object.keys(S.stock||{}).length} Lagerposten.`}
  catch(x){$('btoast').textContent='Diese Datei ist keine gültige Sicherung.'}e.target.value=''};rd.readAsText(f)};
