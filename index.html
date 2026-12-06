@@ -103,6 +103,15 @@ ol.seq li.bad .h{color:var(--acc)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.main .side{order:2}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fig{min-height:330px}table{font-size:13px}th,td{padding:6px 4px}}
 .pinfo{display:none}
+.hint{margin:8px 0 0;padding:8px 10px;border-left:4px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:14px}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:7px;font:600 15px Barlow,sans-serif;color:var(--ink);cursor:pointer;background:var(--bg)}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+label.inl{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+label.inl input{width:5em;margin:0}
+.pwrap{margin-top:12px;max-width:900px}
+#pcv{width:100%;height:auto;display:block;border-radius:8px;background:var(--pan);touch-action:manipulation;cursor:crosshair}
+.pmsg{font-size:16px;font-weight:600}
+#wt input{min-height:40px;margin:0}
 .logbar{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 p.u.w{grid-column:1/-1;margin:0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
@@ -113,7 +122,7 @@ p.u.w{grid-column:1/-1;margin:0}
 @media print{
  @page{margin:12mm}
  body{background:#fff;color:#000;font-size:12px}
- .side,.stepc,.acts,#sortcol,#logsec,#stocksec,#annahmen,.leg+.cmp,header p:not(.pinfo){display:none!important}
+ .side,.stepc,.acts,#sortcol,#logsec,#stocksec,#annahmen,#photosec,#woodsec,#backsec,.leg+.cmp,header p:not(.pinfo){display:none!important}
  .pinfo{display:block;color:#000}
  .band{padding:6px 0}
  .main,.plan,.grid2{display:block}
@@ -139,12 +148,14 @@ p.u.w{grid-column:1/-1;margin:0}
 <div class="inp">
 <label>Ausgangsmaterial<select id="mat"><option value="round">Rundholz</option><option value="rect">Kantholz / Bohle</option></select></label>
 <label>Holzart<select id="wood"></select></label>
-<label class="rd">Zopfdurchmesser<input id="dz" type="number" step="1" min="10"><span class="u">cm, mit Rinde, dünnes Ende</span></label>
+<label class="rd">Zopfdurchmesser<input id="dz" type="number" step="0.5" min="10"><span class="u">cm, mit Rinde, dünnes Ende</span></label>
+<label class="rd">Zopf quer<input id="dz2" type="number" step="0.5" min="0"><span class="u">cm, zweiter Durchmesser bei ovalem Stamm, 0 = rund</span></label>
 <label class="rd">Fußdurchmesser<input id="df" type="number" step="1" min="10"><span class="u">cm, mit Rinde, dickes Ende</span></label>
 <label class="rc">Höhe<input id="rh" type="number" step="1" min="10"><span class="u">mm, wie es aufliegt</span></label>
 <label class="rc">Breite<input id="rb" type="number" step="1" min="10"><span class="u">mm</span></label>
 <label>Länge<input id="len" type="number" step="0.1" min="0.5"><span class="u">m</span></label>
 <label class="rd">Rindenstärke<input id="bark" type="number" step="1" min="0"><span class="u">mm je Seite</span></label>
+<label class="rd">Krümmung<input id="bow" type="number" step="5" min="0"><span class="u">mm Pfeilhöhe über die Länge, 0 = gerade</span></label>
 <label>Anzahl Stück<input id="cnt" type="number" step="1" min="1"><span class="u">mit gleichen Maßen</span></label>
 <label>Trocknung<select id="dry"><option value="luft">Lufttrocken (ca. 15 %)</option><option value="kammer">Technisch getrocknet (ca. 10 %)</option></select></label>
 <p class="u w" id="shr"></p>
@@ -160,7 +171,8 @@ p.u.w{grid-column:1/-1;margin:0}
 <label class="rd">Prismenbreite<input id="cantw" type="number" step="5" min="0"><span class="u">mm, 0 = automatisch</span></label>
 <label>Höhenangabe<select id="href"><option value="bed">Blatthöhe über Auflage</option><option value="mid">Abstand zur Mitte</option></select></label>
 </div>
-<details class="mach"><summary>Säge: <span id="mname"></span></summary>
+<details class="mach" open><summary>Säge: <span id="mname"></span></summary>
+<p class="hint">Hub laut Hersteller: 50 bis 660 mm über der Auflage. Hier kannst du die Werte jederzeit ändern, sie bleiben gespeichert.</p>
 <div class="inp" style="margin-top:10px">
 <label class="w">Maschine<select id="mach"><option value="lumag">Lumag BSW 76 E</option><option value="custom">Eigene Werte</option></select></label>
 <label>Schnittfuge<input id="kerf" type="number" step="0.1" min="0.5"><span class="u">mm</span></label>
@@ -169,7 +181,7 @@ p.u.w{grid-column:1/-1;margin:0}
 <label>Hub max.<input id="hmax" type="number" step="1"><span class="u">mm über Auflage</span></label>
 <label>Max. Länge<input id="mxl" type="number" step="0.1"><span class="u">m, mit Verlängerungen</span></label>
 </div></details>
-<div class="acts"><button class="pri" id="calc">Neu berechnen</button><button id="reset">Einstellungen zurücksetzen</button></div>
+<div class="acts"><button class="pri" id="calc">Neu berechnen</button><button id="photo">Durchmesser per Foto</button><button id="reset">Einstellungen zurücksetzen</button></div>
 </div>
 
 <div class="pic">
@@ -227,7 +239,7 @@ p.u.w{grid-column:1/-1;margin:0}
 <section class="band" style="padding-top:0" id="logsec"><div class="wrap">
 <h2>Stammliste</h2>
 <div class="scroll"><table id="lt"><thead><tr><th class="n">Nr.</th><th>Holzart</th><th>Maße</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">Ausbeute</th><th class="n">Schnittholz m³</th><th></th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="logadd">Stamm hinzufügen</button><button id="logdup">Aktuellen Stamm kopieren</button></div>
+<div class="acts"><button id="logadd">Stamm hinzufügen</button><button id="logdup">Aktuellen Stamm kopieren</button><button id="lcsv">Stammliste als CSV</button><button id="tcsv">Gesamtmenge als CSV</button><span class="toast" id="ltoast"></span></div>
 <h2 style="margin-top:24px">Gesamtmenge aller Stämme</h2>
 <div class="scroll"><table id="tt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="tnote"></p>
@@ -237,7 +249,29 @@ p.u.w{grid-column:1/-1;margin:0}
 <h2>Lager</h2>
 <p class="note" style="margin-top:0">Fertig abgehakte Bretter kommen automatisch ins Lager. Nimmst du den Haken weg, wird das Brett wieder ausgebucht. Mit − und + kannst du von Hand korrigieren, zum Beispiel wenn du etwas verkaufst.</p>
 <div class="scroll"><table id="stt"><thead><tr><th>Holzart</th><th>Sortiment</th><th class="n">Maß mm</th><th class="n">Länge m</th><th class="n">Stück</th><th class="n">m³</th><th></th></tr></thead><tbody></tbody></table></div>
-<div class="acts"><button id="stcopy">Lager kopieren</button><button id="stclear">Lager leeren</button><span class="toast" id="sttoast"></span></div>
+<div class="acts"><button id="stcsv">Lager als CSV</button><button id="stcopy">Lager kopieren</button><button id="stclear">Lager leeren</button><span class="toast" id="sttoast"></span></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="photosec" hidden><div class="wrap">
+<h2>Durchmesser per Stirnfoto</h2>
+<p class="note" style="margin-top:0">Fotografiere die Stirnseite gerade von vorn, mit einem Zollstock oder Maßband daneben. Dann tippst du ins Bild: zuerst zwei Punkte auf dem Zollstock, dann den linken und rechten Rand des Stamms (außen an der Rinde), dann den oberen und unteren Rand.</p>
+<div class="acts"><label class="filebtn">Foto wählen oder aufnehmen<input type="file" id="pfile" accept="image/*"></label><label class="inl">Abstand der Zollstock-Punkte <input id="pref" type="number" value="20" step="1" min="1" style="width:5em"> cm</label><button id="pclr">Punkte neu</button><button id="pclose">Schließen</button></div>
+<div class="pwrap"><canvas id="pcv" width="10" height="10"></canvas></div>
+<p class="pmsg" id="pmsg">Noch kein Foto gewählt.</p>
+<div class="acts"><button class="pri" id="pzopf" disabled>Als Zopf übernehmen</button><button id="pfuss" disabled>Als Fuß übernehmen</button></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="woodsec"><div class="wrap">
+<h2>Holzarten und Schwund</h2>
+<p class="note" style="margin-top:0">Schwundzugabe in % vom frischen Holz bis lufttrocken. Trag deine Erfahrungswerte ein oder leg eigene Holzarten an. Bei technischer Trocknung rechnet der Rechner das 1,4-fache.</p>
+<div class="scroll"><table id="wt"><thead><tr><th>Holzart</th><th class="n">Schwund %</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="acts"><button id="wadd">Holzart hinzufügen</button><button id="wreset">Richtwerte wiederherstellen</button></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="backsec"><div class="wrap">
+<h2>Datensicherung</h2>
+<p class="note" style="margin-top:0">Sichert alles in eine Datei: Stammliste, Sortiment, Holzarten, Lager, Einstellungen und abgehakte Schritte. Mit „Sicherung laden“ holst du alles zurück, zum Beispiel auf einem neuen Handy.</p>
+<div class="acts"><button id="bexp">Alle Daten sichern</button><label class="filebtn">Sicherung laden<input type="file" id="bimp" accept=".json,application/json"></label><span class="toast" id="btoast"></span></div>
 </div></section>
 
 <section class="band" style="padding-top:0" id="annahmen"><div class="wrap">
@@ -247,7 +281,8 @@ p.u.w{grid-column:1/-1;margin:0}
 <li>Stammvolumen nach Mittendurchmesser ohne Rinde: (Zopf + Fuß) / 2.</li>
 <li>Der Stamm gilt als gerade, mit dem Kern in der Mitte, ohne Krümmung und Fehler. Die Höhen gelten für einen Stamm, der mit dem Fußende auf der Rinde aufliegt. Das Zopfende ist so unterlegt, dass die Stammmitte waagerecht liegt. Die Unterlage ist die halbe Differenz der Durchmesser (mit Rinde), auf Zwischenstützen anteilig.</li>
 <li>Die Schwundzugaben sind Richtwerte für den Schwund vom frischen Holz bis zur gewählten Trocknung. Fichte, Tanne, Kiefer, Lärche und Douglasie 3 %, Ahorn und Pappel 3,5 %, Eiche und Esche 4 %, Buche 5 %. Bei technischer Trocknung wird das 1,4-fache gerechnet.</li>
-<li>Hubbereich und Fuge der Lumag BSW 76 E (50 bis 620 mm, 2,4 mm) sind voreingestellt und unter „Säge“ änderbar.</li>
+<li>Hubbereich und Fuge der Lumag BSW 76 E (Hub 50 bis 660 mm laut Hersteller, Fuge 2,4 mm) sind voreingestellt und unter „Säge“ änderbar.</li>
+<li>Ovale Stämme werden als Ellipse gerechnet, gekrümmte als gerader Bereich, der um die halbe Pfeilhöhe kleiner ist. Der Rechner probiert beide Lagen (lange Achse waagerecht oder senkrecht, Bauch oben oder seitlich) und nimmt die bessere. Das ist eine Näherung.</li>
 <li>Muss-Maße werden über die Stammliste der Reihe nach verteilt: Was ein Stamm schon liefert, braucht der nächste nicht mehr.</li>
 </ul>
 </div></section>
@@ -257,14 +292,14 @@ p.u.w{grid-column:1/-1;margin:0}
 const $=id=>document.getElementById(id);
 const COLS=['#d98e2f','#f3cf7a','#b5523b','#8fb3ab','#c9a46b','#e9b9a0','#9c8a5e','#6f93c4','#e46f9a','#a3c46f'];
 const WOOD={fichte:['Fichte/Tanne',3],kiefer:['Kiefer',3],laerche:['Lärche',3],douglasie:['Douglasie',3],eiche:['Eiche',4],buche:['Buche',5],esche:['Esche',4],ahorn:['Ahorn',3.5],pappel:['Pappel',3.5],sonst:['Sonstige',3]};
-const MACH={lumag:{kerf:2.4,mxd:76,hmin:50,hmax:620,mxl:3.1}};
-const LOGF=['mat','wood','dz','df','rh','rb','len','bark','cnt'];
+const MACH={lumag:{kerf:2.4,mxd:76,hmin:50,hmax:660,mxl:3.1}};
+const LOGF=['mat','wood','dz','dz2','df','rh','rb','len','bark','bow','cnt'];
 const SETF=['uebt','uebw','dry','wane','short','minlen','minw','maxw','strat','ori','cantw','href','mach','kerf','mxd','hmin','hmax','mxl'];
 const TXT=new Set(['mat','wood','dry','short','strat','ori','href','mach']);
-const LOG0={mat:'round',wood:'fichte',dz:45,df:52,rh:100,rb:200,len:3,bark:10,cnt:1};
+const LOG0={mat:'round',wood:'fichte',dz:45,dz2:0,df:52,rh:100,rb:200,len:3,bark:10,bow:0,cnt:1};
 const DEF={uebt:0,uebw:0,dry:'luft',wane:0,short:'1',minlen:1,minw:80,maxw:250,strat:'auto',ori:'auto',cantw:0,href:'bed',mach:'lumag',...MACH.lumag,
  prods:[{n:'Kantholz',t:100,w:100},{n:'Bohle',t:50,w:200},{n:'Bohle',t:50,w:150},{n:'Brett',t:24,w:150},{n:'Brett',t:24,w:100},{n:'Brett besäumt',t:24,w:0},{n:'Dachlatte',t:30,w:50}],
- logs:[{...LOG0}],cur:0,stock:{}};
+ logs:[{...LOG0}],cur:0,stock:{},woods:null};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=null;
 try{S=JSON.parse(localStorage.getItem('saege3'))}catch(e){}
@@ -272,6 +307,8 @@ if(!S||!S.prods||!S.logs){S=clone(DEF);try{const o=JSON.parse(localStorage.getIt
 for(const k in DEF)if(S[k]==null)S[k]=clone(DEF[k]);
 S.logs.forEach(l=>{for(const k in LOG0)if(l[k]==null)l[k]=LOG0[k]});
 if(!(S.cur<S.logs.length))S.cur=0;
+if(!S.woods)S.woods=clone(WOOD);
+if(S.mach==='lumag'&&S.hmax===620)S.hmax=660;
 const LG=()=>S.logs[S.cur];
 let R=null,ALL=[];
 const f1=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -279,14 +316,15 @@ const mm=x=>f1(x,Math.abs(x-Math.round(x))<1e-6?0:1);
 const lm=x=>f1(x,Math.abs(x*10-Math.round(x*10))<1e-6?1:2);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pname=p=>p.w>0?`${p.n} ${p.t}×${p.w}`:`${p.n} ${p.t}×frei`;
-const wname=w=>(WOOD[w]||WOOD.sonst)[0];
-const pctOf=lg=>(WOOD[lg.wood]||WOOD.sonst)[1]*(S.dry==='kammer'?1.4:1);
+const WD=w=>S.woods[w]||WOOD[w]||['Sonstige',3];
+const wname=w=>WD(w)[0];
+const pctOf=lg=>WD(lg.wood)[1]*(S.dry==='kammer'?1.4:1);
 const half=x=>Math.round(x*2)/2;
 function save(){try{localStorage.setItem('saege3',JSON.stringify(S))}catch(e){}}
 
 /* ---- Eingaben ---- */
-$('wood').innerHTML=Object.entries(WOOD).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
-function fill(){LOGF.forEach(k=>$(k).value=LG()[k]);SETF.forEach(k=>$(k).value=S[k]);renderProds();mode()}
+function woodOpts(){$('wood').innerHTML=Object.entries(S.woods).map(([k,v])=>`<option value="${esc(k)}">${esc(v[0])} (${f1(+v[1])} %)</option>`).join('')}
+function fill(){woodOpts();renderWoods();LOGF.forEach(k=>$(k).value=LG()[k]);SETF.forEach(k=>$(k).value=S[k]);renderProds();mode()}
 function mode(){const lg=LG();document.body.classList.toggle('rect',lg.mat==='rect');document.body.classList.toggle('round',lg.mat!=='rect');
  $('mname').textContent=(S.mach==='lumag'?'Lumag BSW 76 E':'eigene Werte')+`, Fuge ${mm(S.kerf)} mm`;
  const pc=pctOf(lg);$('shr').textContent=`Schwundzugabe ${f1(pc)} % (${wname(lg.wood)}): ein 24-mm-Brett wird mit ${mm(half(24*(1+pc/100)+S.uebt))} mm gesägt.`;
@@ -299,7 +337,7 @@ $('pt').addEventListener('input',e=>{const m=e.target.id.match(/^p([ndwmk])(\d+)
  if(m[1]==='n')p.n=v;else if(m[1]==='k')p.bk=v===''?null:Math.max(0,Math.min(50,num(v)));else p[{d:'t',w:'w',m:'m'}[m[1]]]=Math.max(0,Math.round(num(v)*10)/10);save();schedule()});
 $('pt').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.prods.splice(+d,1);save();renderProds();run()});
 $('add').onclick=()=>{S.prods.push({n:'Eigenes Maß',t:30,w:120,m:1});save();renderProds();run()};
-$('reset').onclick=()=>{const keep={prods:S.prods,logs:S.logs,cur:S.cur,stock:S.stock};S=Object.assign(clone(DEF),keep);save();fill();run()};
+$('reset').onclick=()=>{const keep={prods:S.prods,logs:S.logs,cur:S.cur,stock:S.stock,woods:S.woods};S=Object.assign(clone(DEF),keep);save();fill();run()};
 $('calc').onclick=()=>run();
 [...LOGF,...SETF].forEach(k=>$(k).addEventListener('change',()=>{
  if(k==='mach'&&$('mach').value==='lumag')Object.entries(MACH.lumag).forEach(([a,v])=>{$(a).value=v;S[a]=v});
@@ -312,14 +350,15 @@ let tm;function schedule(){clearTimeout(tm);tm=setTimeout(run,350)}
 function compute(lg,caps){
  caps=caps||[];
  const rect=lg.mat==='rect',k=S.kerf,L=+lg.len,pc=pctOf(lg)/100,uT=S.uebt,uW=S.uebw;
- const r=rect?0:lg.dz*5-lg.bark,rF=rect?0:Math.max(r,lg.df*5-lg.bark),RH=lg.rh,RB=lg.rb;
+ const d1=+lg.dz,d2=+lg.dz2>0?+lg.dz2:d1,bk=+lg.bark,e1=d1*5-bk,e2=d2*5-bk,tapO=rect?1:Math.max(1,(+lg.df)/d1),sw=rect?0:Math.max(0,+lg.bow||0);
+ const r=rect?0:Math.min(e1,e2),rFm=rect?0:(Math.max(e1,e2)+bk)*tapO-bk,RH=lg.rh,RB=lg.rb;let geo=null;
  const prods=S.prods.map((p,i)=>({...p,i,tc:half(p.t*(1+pc)+uT),wc:p.w>0?half(p.w*(1+pc)+uW):0,wn:(p.bk==null||p.bk==='')?S.wane/100:p.bk/100})).filter(p=>p.t>0&&p.w>=0);
  if((rect?(RH<5||RB<5||L<=0):(r<=20||L<=0))||!prods.length)return null;
  const MI=[];caps.forEach((c,i)=>{if(c>0&&prods.some(p=>p.i===i))MI.push(i)});
  const cap=MI.map(i=>caps[i]),mul=[];let NS=1;cap.forEach((c,q)=>{mul[q]=NS;NS*=c+1});
  const dec=[];for(let s=0;s<NS;s++)dec.push(cap.map((c,q)=>Math.floor(s/mul[q])%(c+1)));
  const must=MI.length>0;
- const maxW=Math.ceil(rect?Math.max(RH,RB):2*rF);
+ const maxW=Math.ceil(rect?Math.max(RH,RB):2*rFm);
  const vol=(p,w)=>p.t*w*L/1e6,BP=10,BB=100;
  const mkTab=(it,boost)=>{ // Breitenpackung (Besäumen)
   const N=maxW+1,g=new Float64Array(N),c=new Int16Array(N).fill(-1),fw=new Int32Array(N),vv=new Float64Array(N),np=new Int16Array(N),m=MI.map(()=>new Int16Array(N));
@@ -335,8 +374,7 @@ function compute(lg,caps){
   return{obj,m,pick};};
  const keys=[...new Set(prods.map(p=>p.tc+'|'+p.wn))];
  const tabs=keys.map(key=>{const it=prods.filter(p=>p.tc+'|'+p.wn===key);const o=[mkTab(it,-1)];MI.forEach(i=>{if(it.some(p=>p.i===i))o.push(mkTab(it,i))});return{tc:it[0].tc,wn:it[0].wn,o}}).sort((a,b)=>b.tc-a.tc);
- const circR=RR=>(lo,hi,t,wn)=>{const o=Math.max(Math.abs(lo),Math.abs(hi))-wn*t;return o<RR?2*Math.sqrt(RR*RR-o*o):0};
- const circ=circR(r);
+ const ell=(AX,AY)=>(lo,hi,t,wn)=>{const o=Math.max(Math.abs(lo),Math.abs(hi))-wn*t;return o<AY?2*AX*Math.sqrt(1-(o/AY)**2):0};
  const go=(s,mv)=>{let s2=0,gain=0;const d=dec[s];for(let q=0;q<cap.length;q++){const v=Math.min(cap[q],d[q]+mv[q]);gain+=v-d[q];s2+=v*mul[q]}return[s2,gain]};
  function slice(a,b,capW,wf,mult,term){
   const st=must?.5:.1,n=Math.max(-1,Math.floor((b-a)/st+1e-9));
@@ -358,31 +396,42 @@ function compute(lg,caps){
   B={type:'turn',...one(-RB/2,RB/2,RH,()=>RH),H:RB,Wd:RH};vlog=RH*RB*L/1e6;
   best=S.ori==='flat'?A:S.ori==='turn'?B:(B.v>A.v+1e-9?B:A);
  }else{
-  A={type:'live',...one(-r,r,1e9,circ)};
-  const cant=cw=>{const h=cw/2;if(h+k>=r)return null;const m=slice(-r,r,cw,circ,1,null),sd=slice(h+k,r,1e9,circ,2,m.F0);const rs=sd.rec(0);return{type:'cant',cw,v:sd.F0[0],main:m.rec(rs.s).layers,side:rs.layers}};
-  B=null;const tryc=cw=>{const c=cant(cw);if(c&&(!B||c.v>B.v+1e-9))B=c};
-  const uWc=half(S.cantw*(1+pc)+uW);
-  if(S.cantw>0)B=cant(uWc);
-  else if(!must)for(let cw=40;cw<2*r-2*k;cw+=5)tryc(cw);
-  else{for(let cw=40;cw<2*r-2*k;cw+=20)tryc(cw);if(B){const c0=B.cw;for(let cw=c0-15;cw<=c0+15;cw+=5)if(cw!==c0&&cw>=40)tryc(cw)}}
-  best=S.strat==='live'?A:S.strat==='cant'?(B||A):(B&&B.v>A.v+1e-9?B:A);
-  const dm=(+lg.dz+ +lg.df)/2*10-2*lg.bark;vlog=Math.PI/4*dm*dm*L/1e6;
+  const tapW=(ee,f)=>((ee+bk)*f-bk)/ee;
+  const topOf=(ls,d)=>ls&&ls.length?Math.max(...ls.map(l=>l.p+l.t)):d;
+  const bvol=ls=>ls.reduce((a,l)=>a+l.boards.reduce((b,d)=>b+d.p.t*d.w,0),0);
+  // Varianten: ovaler Querschnitt (lange Achse waagerecht/senkrecht) und Krümmung (Bauch oben/seitlich)
+  const variants=[];const ovs=Math.abs(e1-e2)>1?[[e1,e2,0],[e2,e1,1]]:[[e1,e2,0]];
+  ovs.forEach(([x0,y0,o])=>(sw>0?['v','h']:['']).forEach(bw=>variants.push({ax0:x0,ay0:y0,ovr:o,bow:bw,ax:x0-(bw==='h'?sw/2:0),ay:y0-(bw==='v'?sw/2:0)})));
+  let bv=null;
+  for(const G of variants){if(G.ax<20||G.ay<20)continue;
+   const fy=ell(G.ax,G.ay),fx=ell(G.ay,G.ax);
+   const Av={type:'live',...one(-G.ay,G.ay,1e9,fy)};
+   const cant=cw=>{const h=cw/2;if(h+k>=G.ax)return null;const m=slice(-G.ay,G.ay,cw,fy,1,null),sd=slice(h+k,G.ax,1e9,fx,2,m.F0);const rs=sd.rec(0);return{type:'cant',cw,v:sd.F0[0],main:m.rec(rs.s).layers,side:rs.layers}};
+   let Bv=null;const tryc=cw=>{const c=cant(cw);if(c&&(!Bv||c.v>Bv.v+1e-9))Bv=c};
+   if(S.cantw>0)Bv=cant(half(S.cantw*(1+pc)+uW));
+   else if(!must)for(let cw=40;cw<2*G.ax-2*k;cw+=5)tryc(cw);
+   else{for(let cw=40;cw<2*G.ax-2*k;cw+=20)tryc(cw);if(Bv){const c0=Bv.cw;for(let cw=c0-15;cw<=c0+15;cw+=5)if(cw!==c0&&cw>=40)tryc(cw)}}
+   const bs=S.strat==='live'?Av:S.strat==='cant'?(Bv||Av):(Bv&&Bv.v>Av.v+1e-9?Bv:Av);
+   if(!bv||bs.v>bv.best.v+1e-9)bv={G,A:Av,B:Bv,best:bs}}
+  if(!bv)return null;
+  const G=bv.G;A=bv.A;B=bv.B;best=bv.best;
+  const mid=(1+tapO)/2;vlog=Math.PI*((e1+bk)*mid-bk)*((e2+bk)*mid-bk)*L/1e6;
   // Kurzware aus dem dicken Stammende
-  if(S.short==='1'&&rF>r+5){let bx=null;
-   const topOf=(ls,d)=>ls&&ls.length?Math.max(...ls.map(l=>l.p+l.t)):d;
-   const bvol=ls=>ls.reduce((a,l)=>a+l.boards.reduce((b,d)=>b+d.p.t*d.w,0),0);
-   for(let Ls=Math.max(.5,S.minlen);Ls<=L-.25+1e-9;Ls+=.25){const rS=(lg.df-(lg.df-lg.dz)*Ls/L)*5-lg.bark;if(rS<r+5)continue;const cS=circR(rS);const ex={Ls,main:[],side:[]};
-    if(best.type==='live'){const a=topOf(best.main,-r)+k;if(a<rS)ex.main=slice(a,rS,1e9,cS,1,null).rec(0).layers}
-    else{const a=topOf(best.side,best.cw/2)+k;if(a<rS)ex.side=slice(a,rS,1e9,cS,1,null).rec(0).layers;const a2=topOf(best.main,-r)+k;if(a2<rS)ex.main=slice(a2,rS,best.cw,cS,1,null).rec(0).layers}
+  if(S.short==='1'&&tapO>1.01){let bx=null;
+   for(let Ls=Math.max(.5,S.minlen);Ls<=L-.25+1e-9;Ls+=.25){const f=1+(tapO-1)*(1-Ls/L),sx=G.ax*tapW(G.ax0,f),sy=G.ay*tapW(G.ay0,f);if(sy<G.ay+5&&sx<G.ax+5)continue;
+    const ex={Ls,main:[],side:[]},fy=ell(sx,sy),fx=ell(sy,sx);
+    if(best.type==='live'){const a=topOf(best.main,-G.ay)+k;if(a<sy)ex.main=slice(a,sy,1e9,fy,1,null).rec(0).layers}
+    else{const a=topOf(best.side,best.cw/2)+k;if(a<sx)ex.side=slice(a,sx,1e9,fx,1,null).rec(0).layers;const a2=topOf(best.main,-G.ay)+k;if(a2<sy)ex.main=slice(a2,sy,best.cw,fy,1,null).rec(0).layers}
     ex.v=(bvol(ex.main)+2*bvol(ex.side))*Ls;if(ex.v>0&&(!bx||ex.v>bx.v+1e-9))bx=ex}
    if(bx){const tag=ls=>ls.forEach(l=>{l.short=bx.Ls;l.boards=l.boards.map(d=>({...d,len:bx.Ls}))});tag(bx.main);tag(bx.side);
     best={...best,main:best.main.concat(bx.main),side:best.side?best.side.concat(bx.side):undefined,Ls:bx.Ls}}}
+  geo={...G,bk,tapO,sw,d1,d2};
  }
- return{rect,r,rF,k,L,best,A,B,vlog,lg};
+ return{rect,r,k,L,best,A,B,vlog,lg,geo};
 }
 /* Lage jedes Bretts im Querschnitt */
 function place(Rx,plan){plan=plan||Rx.best;const k=Rx.k,out=[];
- const cls=(o,part,l)=>{if(Rx.rect)return'';if(o.x0<0&&o.x1>0&&o.y0<0&&o.y1>0)return'K';if(part!=='m'||l.short)return'S';if(plan.type==='live'&&Math.min(Math.abs(o.y0),Math.abs(o.y1))>Rx.r*.55)return'S';return'M'};
+ const cls=(o,part,l)=>{if(Rx.rect)return'';if(o.x0<0&&o.x1>0&&o.y0<0&&o.y1>0)return'K';if(part!=='m'||l.short)return'S';if(plan.type==='live'&&Math.min(Math.abs(o.y0),Math.abs(o.y1))>Rx.geo.ay*.55)return'S';return'M'};
  const tot=l=>l.boards.reduce((a,c)=>a+c.wc,0)+k*(l.boards.length-1);
  plan.main.forEach((l,li)=>{let x=-tot(l)/2;l.boards.forEach((bd,j)=>{const o={bd,l,key:'m:'+li,id:'m:'+li+':'+j,x0:x,y0:l.p,x1:x+bd.wc,y1:l.p+l.t};o.c=cls(o,'m',l);out.push(o);x+=bd.wc+k})});
  if(plan.side)['s1','s2'].forEach(pt=>{const sg=pt==='s1'?1:-1;plan.side.forEach((l,li)=>{let y=-tot(l)/2;l.boards.forEach((bd,j)=>{const x0=sg>0?l.p:-(l.p+l.t);const o={bd,l,key:pt+':'+li,id:pt+':'+li+':'+j,x0,y0:y,x1:x0+l.t,y1:y+bd.wc};o.c=cls(o,pt,l);out.push(o);y+=bd.wc+k})})});
@@ -407,17 +456,20 @@ function seqFor(layers,top,base,bottom,stopAt,k,part){
  if(stopAt!=null&&s>stopAt+.2)out.push({c:stopAt,base,txt:'Prismenfläche anschneiden'});
  return out}
 function buildSeq(){
- const b=R.best,r=R.r,rF=R.rF,k=R.k,out=[],lg=R.lg;
- const rO=R.rect?0:Math.max(lg.dz,lg.df)*5; // Mitte über Auflage, Stamm liegt auf der Rinde am Fuß
- const shim={shim:1,d:R.rect?0:Math.max(0,(lg.df-lg.dz)*5)};
- if(R.rect){out.push({txt:b.type==='turn'?'Werkstück um 90° drehen und auflegen':'Werkstück flach auflegen',st:1});out.push(...seqFor(b.main,b.H/2,b.H/2,-b.H/2,null,k,'m'))}
- else if(b.type==='live'){out.push({txt:'Stamm auflegen, dickes Ende (Fuß) liegt direkt auf',st:1},{...shim});out.push(...seqFor(b.main,rF,rO,-rF,null,k,'m'))}
- else{const h=b.cw/2;
-  out.push({txt:'Seite 1: Stamm auflegen, dickes Ende (Fuß) liegt direkt auf',st:1},{...shim});out.push(...seqFor(b.side,rF,rO,-rF,h,k,'s1'));
-  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1},{shim:1,d:0,flat:1});out.push(...seqFor(b.side,rF,h,-h,h,k,'s2'));
-  out.push({txt:`Prisma ${mm(b.cw)} mm: um 90° drehen, auftrennen`,st:1},{...shim});const m=seqFor(b.main,rF,rO,-rF,null,k,'m');m.forEach(x=>x.cant=1);out.push(...m)}
- out.forEach(x=>{if(x.c!=null){x.bed=x.c+x.base;x.bad=x.bed<S.hmin-.01||x.bed>S.hmax+.01}});
- return out}
+ const b=R.best,k=R.k,out=[],G=R.geo;
+ if(R.rect){out.push({txt:b.type==='turn'?'Werkstück um 90° drehen und auflegen':'Werkstück flach auflegen',st:1});out.push(...seqFor(b.main,b.H/2,b.H/2,-b.H/2,null,k,'m'));return fin(out)}
+ // ax = senkrechte Achse beim Auflegen: 'y' (Scharfschnitt, Prisma) oder 'x' (Seite 1)
+ const ax=a=>{const e0=a==='y'?G.ay0:G.ax0,bowUp=G.sw>0&&((a==='y')===(G.bow==='v'));
+  const out0=(e0+G.bk)*G.tapO;return{top:out0-G.bk-(bowUp?G.sw/2:0),base:out0+(bowUp?G.sw/2:0),shim:(e0+G.bk)*(G.tapO-1),bowUp}};
+ const how=a=>{const p=[];const dv=(a==='y')===(G.ovr===0)?G.d2:G.d1;if(Math.abs(G.d1-G.d2)>=1)p.push(`${mm(dv)}-cm-Durchmesser senkrecht stellen`);
+  if(G.sw>0)p.push(ax(a).bowUp?'Krümmung: Bauch nach oben, Stamm liegt auf beiden Enden':'Krümmung: Bauch zur Seite, waagerecht');return p.length?' ('+p.join('; ')+')':''};
+ if(b.type==='live'){const Y=ax('y');out.push({txt:'Stamm auflegen, dickes Ende (Fuß) liegt direkt auf'+how('y'),st:1},{shim:1,d:Y.shim});out.push(...seqFor(b.main,Y.top,Y.base,-Y.top,null,k,'m'))}
+ else{const h=b.cw/2,X=ax('x'),Y=ax('y');
+  out.push({txt:'Seite 1: Stamm auflegen, dickes Ende (Fuß) liegt direkt auf'+how('x'),st:1},{shim:1,d:X.shim});out.push(...seqFor(b.side,X.top,X.base,-X.top,h,k,'s1'));
+  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1},{shim:1,d:0,flat:1});out.push(...seqFor(b.side,X.top,h,-h,h,k,'s2'));
+  out.push({txt:`Prisma ${mm(b.cw)} mm: um 90° drehen, auftrennen`+how('y'),st:1},{shim:1,d:Y.shim});const m=seqFor(b.main,Y.top,Y.base,-Y.top,null,k,'m');m.forEach(x=>x.cant=1);out.push(...m)}
+ return fin(out)}
+function fin(out){out.forEach(x=>{if(x.c!=null){x.bed=x.c+x.base;x.bad=x.bed<S.hmin-.01||x.bed>S.hmax+.01}});return out}
 function shimDet(d,flat){const L=R.L;
  if(flat)return'Alle Unterlagen entfernen. Die gesägte Fläche liegt flach und ist schon parallel zur Stammmitte.';
  if(d<1)return'Kein Unterfüttern nötig: Zopf und Fuß sind gleich dick, die Stammmitte liegt von selbst waagerecht.';
@@ -500,20 +552,22 @@ const svg=$('svg');
 function draw(){
  if(!R||!R.places)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const b=R.best,cx=W/2,cy=H/2,lg=R.lg;let g='';let sc;
- const rOut=R.rect?0:Math.max(lg.dz,lg.df)*5;
- if(R.rect)sc=Math.min(W*.9/b.Wd,H*.85/b.H);else sc=Math.min(W,H)*0.46/rOut;
+ const G=R.geo;
+ if(R.rect)sc=Math.min(W*.9/b.Wd,H*.85/b.H);else sc=Math.min(W/(2*(G.ax0+G.bk)*G.tapO),H/(2*(G.ay0+G.bk)*G.tapO))*0.92;
  const X=x=>cx+x*sc,Y=y=>cy-y*sc;
+ const el=(rx,ry,a)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx*sc}" ry="${ry*sc}" ${a}/>`;
  if(R.rect){
   g+=`<rect x="${X(-b.Wd/2)+6}" y="${Y(b.H/2)+6}" width="${b.Wd*sc}" height="${b.H*sc}" fill="#00000055"/>`;
   g+=`<rect x="${X(-b.Wd/2)}" y="${Y(b.H/2)}" width="${b.Wd*sc}" height="${b.H*sc}" fill="#d9ac6b" stroke="#3d2616" stroke-width="2"/>`;
  }else{
-  const r=R.r,rz=lg.dz*5;
+  const ox=G.ax0+G.bk,oy=G.ay0+G.bk;
   g+=`<defs><radialGradient id="wd"><stop offset="0" stop-color="#f1d3a1"/><stop offset="1" stop-color="#d9ac6b"/></radialGradient></defs>`;
-  g+=`<ellipse cx="${cx+6}" cy="${cy+rOut*sc+10}" rx="${rOut*sc*.9}" ry="10" fill="#00000055"/>`;
-  if(R.rF>r+1)g+=`<circle cx="${cx}" cy="${cy}" r="${rOut*sc}" fill="#5b3a2455" stroke="#cdbba3" stroke-dasharray="5 4"/><circle cx="${cx}" cy="${cy}" r="${R.rF*sc}" fill="#e2c08f55"/>`;
-  g+=`<circle cx="${cx}" cy="${cy}" r="${rz*sc}" fill="#5b3a24" stroke="#3d2616" stroke-width="2"/>`;
-  g+=`<circle cx="${cx}" cy="${cy}" r="${r*sc}" fill="url(#wd)"/>`;
-  for(let q=r/9;q<r;q+=r/9)g+=`<circle cx="${cx}" cy="${cy}" r="${q*sc}" fill="none" stroke="#b98a4c" stroke-opacity=".45"/>`;
+  g+=`<ellipse cx="${cx+6}" cy="${cy+oy*G.tapO*sc+8}" rx="${ox*G.tapO*sc*.9}" ry="9" fill="#00000055"/>`;
+  if(G.tapO>1.01)g+=el(ox*G.tapO,oy*G.tapO,'fill="#5b3a2455" stroke="#cdbba3" stroke-dasharray="5 4"')+el((G.ax0+G.bk)*G.tapO-G.bk,(G.ay0+G.bk)*G.tapO-G.bk,'fill="#e2c08f55"');
+  g+=el(ox,oy,'fill="#5b3a24" stroke="#3d2616" stroke-width="2"');
+  g+=el(G.ax0,G.ay0,'fill="url(#wd)"');
+  for(let q=1;q<9;q++)g+=el(G.ax0*q/9,G.ay0*q/9,'fill="none" stroke="#b98a4c" stroke-opacity=".45"');
+  if(G.sw>0)g+=el(G.ax,G.ay,'fill="none" stroke="#ff5a1f" stroke-opacity=".7" stroke-dasharray="3 4"');
  }
  const ST=status();
  R.places.forEach(o=>{const bd=o.bd,w=(o.x1-o.x0)*sc,h=(o.y1-o.y0)*sc;const fin=ST.fin.has(o.key)||manual.has(o.id),sawn=ST.sawn.has(o.key);
@@ -523,10 +577,10 @@ function draw(){
   if(w>lw+6&&h>18)t+=`<text x="${X((o.x0+o.x1)/2)}" y="${Y((o.y0+o.y1)/2)+5}" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
   else if(h>lw+6&&w>18)t+=`<text transform="translate(${X((o.x0+o.x1)/2)+5},${Y((o.y0+o.y1)/2)}) rotate(-90)" text-anchor="middle" fill="#1b120b" style="stroke:none">${lab}</text>`;
   g+=t+'</g>'});
- if(b.type==='cant'){const r=R.r,h=b.cw/2,hh=Math.sqrt(Math.max(0,r*r-h*h));
+ if(b.type==='cant'){const h=b.cw/2,hh=G.ay*Math.sqrt(Math.max(0,1-(h/G.ax)**2));
   g+=`<path d="M${X(-h)} ${Y(hh)}V${Y(-hh)}M${X(h)} ${Y(hh)}V${Y(-hh)}" stroke="#ff5a1f" stroke-width="2" stroke-dasharray="6 4"/>`}
  if(!R.rect)g+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#5b3a24"/>`;
- g+=`<text x="14" y="${H-14}" fill="#cdbba3">${R.rect?`Querschnitt ${mm(lg.rh)}×${mm(lg.rb)} mm${b.type==='turn'?', um 90° gedreht':''}`:`Zopf ⌀ ${lg.dz} cm`+(R.rF>R.r+1?` · Fuß ⌀ ${lg.df} cm (gestrichelt)`:'')}</text>`;
+ g+=`<text x="14" y="${H-14}" fill="#cdbba3">${R.rect?`Querschnitt ${mm(lg.rh)}×${mm(lg.rb)} mm${b.type==='turn'?', um 90° gedreht':''}`:`Zopf ⌀ ${G.d1}${G.d2!==G.d1?'/'+G.d2:''} cm`+(G.tapO>1.01?` · Fuß ⌀ ${lg.df} cm (gestrichelt)`:'')+(G.sw>0?' · orange gestrichelt: gerader Bereich':'')}</text>`;
  svg.innerHTML=g}
 const ro=new ResizeObserver(draw);ro.observe(svg);
 svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(!g||!R)return;const id=g.dataset.id;manual.has(id)?manual.delete(id):manual.add(id);refresh()});
@@ -547,7 +601,7 @@ function buildPlan(seq){
  fl.forEach(x=>{const l=x.l;let pos=0;const cuts=l.boards.map((d,i)=>{pos+=d.wc+(i?k:0);return pos});
   let full=null;
   if(R.rect)full=b.Wd;
-  else if(x.cant&&!l.short){const o=Math.max(Math.abs(l.p),Math.abs(l.p+l.t));if(2*Math.sqrt(Math.max(0,R.r*R.r-o*o))>=b.cw-.5)full=b.cw}
+  else if(x.cant&&!l.short){const o=Math.max(Math.abs(l.p),Math.abs(l.p+l.t));if(2*R.geo.ax*Math.sqrt(Math.max(0,1-(o/R.geo.ay)**2))>=b.cw-.5)full=b.cw}
   let det;
   if(full!=null){const cs=cuts.filter(c=>c<full-.5);if(!cs.length){noEdge.add(x.key);return}det=`Kanten sind gerade. Ab einer Kante bei ${cs.map(mm).join(' · ')} mm schneiden`}
   else det=`Eine Baumkante gerade abschneiden (Bezugskante), dann ab Bezugskante bei ${cuts.map(mm).join(' · ')} mm schneiden`+(l.short?`. Auf ${lm(l.short)} m ablängen`:'');
@@ -581,6 +635,64 @@ $('copy').onclick=async()=>{if(!R||!R.plan)return;const mid=S.href==='mid';
 $('print').onclick=()=>{const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
  if(inFrame){$('toast').textContent='Im Claude-Fenster ist Drucken gesperrt. In deiner App (GitHub-Seite) geht es: Drucken, dann „Als PDF sichern“ oder Teilen.';return}
  try{window.print()}catch(e){$('toast').textContent='Drucken nicht möglich.'}};
+
+/* ---- Holzarten ---- */
+function renderWoods(){$('wt').tBodies[0].innerHTML=Object.entries(S.woods).map(([k,v])=>`<tr><td><input id="wn_${esc(k)}" data-wk="${esc(k)}" data-f="0" value="${esc(v[0])}" aria-label="Holzart"></td><td class="n"><input data-wk="${esc(k)}" data-f="1" type="number" step="0.5" min="0" max="15" value="${v[1]}" aria-label="Schwund %" style="width:5em"></td><td><button data-wdel="${esc(k)}" aria-label="Holzart entfernen" ${Object.keys(S.woods).length<2?'disabled':''}>✕</button></td></tr>`).join('')}
+$('wt').addEventListener('input',e=>{const k=e.target.dataset.wk;if(k==null||!S.woods[k])return;if(e.target.dataset.f==='0')S.woods[k][0]=e.target.value;else S.woods[k][1]=Math.max(0,num(e.target.value));save();woodOpts();$('wood').value=LG().wood;mode();schedule()});
+$('wt').addEventListener('click',e=>{const k=e.target.dataset.wdel;if(k==null||Object.keys(S.woods).length<2)return;delete S.woods[k];const f=Object.keys(S.woods)[0];S.logs.forEach(l=>{if(!S.woods[l.wood])l.wood=f});save();fill();run()});
+$('wadd').onclick=()=>{const k='w'+Date.now().toString(36);S.woods[k]=['Neue Holzart',3];save();renderWoods();woodOpts();$('wood').value=LG().wood;const el=document.getElementById('wn_'+k);if(el)el.focus()};
+$('wreset').onclick=()=>{Object.entries(WOOD).forEach(([k,v])=>S.woods[k]=v.slice());save();fill();run()};
+
+/* ---- Dateien: CSV und Sicherung ---- */
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const dnum=(x,d)=>f1(x,d).replace(/\./g,'');
+const cell=v=>{v=String(v);return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csv=rows=>'﻿'+rows.map(r=>r.map(cell).join(';')).join('\r\n');
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+async function saveFile(name,text,type,toast){
+ if(inFrame){let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:text});$(toast).textContent=`„${name}“ gespeichert.`}catch(e){$(toast).textContent=e&&e.code==='declined'?'Speichern abgebrochen.':'Speichern hier nicht möglich.'}return}
+  try{await navigator.clipboard.writeText(text);$(toast).textContent=`Im Claude-Fenster sind Dateien gesperrt. Inhalt wurde stattdessen kopiert. In deiner App wird „${name}“ gespeichert.`}catch(e){$(toast).textContent='Im Claude-Fenster sind Dateien gesperrt. Bitte in deiner App nutzen.'}return}
+ try{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$(toast).textContent=`„${name}“ gespeichert.`}catch(e){$(toast).textContent='Speichern nicht möglich.'}}
+$('lcsv').onclick=()=>{const rows=[['Nr.','Holzart','Material','Zopf cm','Zopf quer cm','Fuß cm','Höhe mm','Breite mm','Länge m','Krümmung mm','Stück','Stammvolumen m³','Ausbeute %','Schnittholz m³']];
+ S.logs.forEach((l,i)=>{const Rx=ALL[i],st=Rx?stats(Rx):null,n=Math.max(1,Math.round(l.cnt)),rc=l.mat==='rect';
+  rows.push([i+1,wname(l.wood),rc?'Kantholz':'Rundholz',rc?'':dnum(+l.dz,1),rc||!(+l.dz2>0)?'':dnum(+l.dz2,1),rc?'':dnum(+l.df,1),rc?dnum(+l.rh,0):'',rc?dnum(+l.rb,0):'',dnum(+l.len,2),rc?'':dnum(+l.bow||0,0),n,Rx?dnum(Rx.vlog*n,3):'',st?dnum(st.yld*100,1):'',st?dnum(st.vol*n,3):''])});
+ saveFile(`stammliste-${today()}.csv`,csv(rows),'text/csv;charset=utf-8','ltoast')};
+$('tcsv').onclick=()=>{const agg={};S.logs.forEach((l,i)=>{const Rx=ALL[i];if(!Rx)return;const n=Math.max(1,Math.round(l.cnt));place(Rx).forEach(o=>{const len=o.bd.len||Rx.L,key=[l.wood,o.bd.p.n,o.bd.p.t,o.bd.w,len].join('|');const a=(agg[key]=agg[key]||{wood:l.wood,n:o.bd.p.n,t:o.bd.p.t,w:o.bd.w,len,c:0});a.c+=n})});
+ const rows=[['Holzart','Sortiment','Dicke mm','Breite mm','Länge m','Stück','m³'],...Object.values(agg).map(a=>[wname(a.wood),a.n,a.t,a.w,dnum(a.len,2),a.c,dnum(a.c*a.t*a.w*a.len/1e6,3)])];
+ saveFile(`gesamtmenge-${today()}.csv`,csv(rows),'text/csv;charset=utf-8','ltoast')};
+$('stcsv').onclick=()=>{const rows=[['Holzart','Sortiment','Dicke mm','Breite mm','Länge m','Stück','m³'],...Object.values(S.stock).map(e=>[wname(e.wood),e.n,e.t,e.w,dnum(e.len,2),e.c,dnum(e.c*e.t*e.w*e.len/1e6,3)])];
+ saveFile(`lager-${today()}.csv`,csv(rows),'text/csv;charset=utf-8','sttoast')};
+$('bexp').onclick=()=>saveFile(`schnittrechner-sicherung-${today()}.json`,JSON.stringify({app:'schnittrechner',version:1,date:new Date().toISOString(),data:S,progress:PG},null,1),'application/json','btoast');
+$('bimp').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);const d=o&&o.data;
+  if(!d||!Array.isArray(d.prods)||!Array.isArray(d.logs)||!d.logs.length)throw 0;
+  S=d;for(const k in DEF)if(S[k]==null)S[k]=clone(DEF[k]);S.logs.forEach(l=>{for(const k in LOG0)if(l[k]==null)l[k]=LOG0[k]});if(!S.woods)S.woods=clone(WOOD);if(!(S.cur<S.logs.length))S.cur=0;
+  PG=o.progress||{};sig='';CACHE.clear();save();try{localStorage.setItem('saegeplan2',JSON.stringify(PG))}catch(x){}
+  fill();run();$('btoast').textContent=`Sicherung vom ${o.date?new Date(o.date).toLocaleDateString('de-DE'):'?'} geladen: ${S.logs.length} Stämme, ${Object.keys(S.stock||{}).length} Lagerposten.`}
+ catch(x){$('btoast').textContent='Diese Datei ist keine gültige Sicherung.'}e.target.value=''};rd.readAsText(f)};
+
+/* ---- Durchmesser per Foto ---- */
+{const cv=$('pcv'),ctx=cv.getContext('2d');let img=null,pts=[];
+ const steps=['Tippe den ersten Punkt auf dem Zollstock an.','Tippe den zweiten Punkt auf dem Zollstock an.','Tippe den linken Rand des Stamms an (außen an der Rinde).','Tippe den rechten Rand an.','Tippe den oberen Rand an.','Tippe den unteren Rand an.'];
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const res=()=>{if(pts.length<4)return null;const px=dist(pts[0],pts[1]);if(px<2)return null;const cmpx=num($('pref').value)/px;const d1=dist(pts[2],pts[3])*cmpx,d2=pts.length>=6?dist(pts[4],pts[5])*cmpx:null;return{d1,d2}};
+ function paint(){if(!img)return;cv.width=img.naturalWidth;cv.height=img.naturalHeight;ctx.drawImage(img,0,0);const u=Math.max(cv.width,cv.height)/300;
+  const cols=['#2f6fd6','#2f6fd6','#ff5a1f','#ff5a1f','#ffd400','#ffd400'];
+  pts.forEach((p,i)=>{ctx.fillStyle=cols[i];ctx.strokeStyle='#000';ctx.lineWidth=u*.6;ctx.beginPath();ctx.arc(p.x,p.y,u*2.2,0,7);ctx.fill();ctx.stroke()});
+  for(let i=0;i+1<pts.length;i+=2){ctx.strokeStyle=cols[i];ctx.lineWidth=u*1.2;ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[i+1].x,pts[i+1].y);ctx.stroke()}
+  const r=res();let m=pts.length<6?steps[pts.length]:'Fertig.';
+  if(r)m=`Durchmesser waagerecht ${f1(r.d1)} cm`+(r.d2?`, senkrecht ${f1(r.d2)} cm`:'')+'. '+(pts.length<6?steps[pts.length]:'Übernehmen oder Punkte neu setzen.');
+  $('pmsg').textContent=m;$('pzopf').disabled=$('pfuss').disabled=!(r&&r.d2)}
+ cv.addEventListener('click',e=>{if(!img||pts.length>=6)return;const b=cv.getBoundingClientRect();pts.push({x:(e.clientX-b.left)*cv.width/b.width,y:(e.clientY-b.top)*cv.height/b.height});paint()});
+ $('pfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{img=im;pts=[];paint()};im.onerror=()=>{$('pmsg').textContent='Das Foto konnte nicht geladen werden.'};im.src=u};
+ $('pref').oninput=()=>paint();
+ $('pclr').onclick=()=>{pts=[];paint()};
+ $('photo').onclick=()=>{$('photosec').hidden=false;$('photosec').scrollIntoView({behavior:'smooth'})};
+ $('pclose').onclick=()=>{$('photosec').hidden=true};
+ const r05=x=>Math.round(x*2)/2;
+ $('pzopf').onclick=()=>{const r=res();if(!r||!r.d2)return;const a=Math.max(r.d1,r.d2),b=Math.min(r.d1,r.d2);const lg=LG();lg.dz=r05(a);lg.dz2=a-b>=1?r05(b):0;save();fill();run();$('pmsg').textContent=`Zopf übernommen: ${mm(lg.dz)} cm`+(lg.dz2?` × ${mm(lg.dz2)} cm (oval)`:'')+'.'};
+ $('pfuss').onclick=()=>{const r=res();if(!r||!r.d2)return;const lg=LG();lg.df=r05((r.d1+r.d2)/2);save();fill();run();$('pmsg').textContent=`Fuß übernommen: ${mm(lg.df)} cm (Mittel aus beiden Richtungen).`};
+}
 fill();run();
 }
 </script>
