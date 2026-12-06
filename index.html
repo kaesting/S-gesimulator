@@ -41,6 +41,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .u{font-size:13px;color:var(--mut)}
 button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
 button.pri{background:var(--acc);border-color:var(--acc);color:#1b0d05}
 .pic{display:grid;grid-template-rows:auto 1fr;background:var(--fig);color:#f4e8d6;border-radius:10px;overflow:hidden}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:2px;background:#1d140d}
@@ -258,7 +259,7 @@ p.u.w{grid-column:1/-1;margin:0}
 <div class="acts"><label class="filebtn">Foto wählen oder aufnehmen<input type="file" id="pfile" accept="image/*"></label><label class="inl">Abstand der Zollstock-Punkte <input id="pref" type="number" value="20" step="1" min="1" style="width:5em"> cm</label><button id="pclr">Punkte neu</button><button id="pclose">Schließen</button></div>
 <div class="pwrap"><canvas id="pcv" width="10" height="10"></canvas></div>
 <p class="pmsg" id="pmsg">Noch kein Foto gewählt.</p>
-<div class="acts"><button class="pri" id="pzopf" disabled>Als Zopf übernehmen</button><button id="pfuss" disabled>Als Fuß übernehmen</button></div>
+<div class="acts"><button class="pri" id="pzopf">Als Zopf übernehmen</button><button id="pfuss">Als Fuß übernehmen</button></div>
 </div></section>
 
 <section class="band" style="padding-top:0" id="woodsec"><div class="wrap">
@@ -675,14 +676,16 @@ $('bimp').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileR
 {const cv=$('pcv'),ctx=cv.getContext('2d');let img=null,pts=[];
  const steps=['Tippe den ersten Punkt auf dem Zollstock an.','Tippe den zweiten Punkt auf dem Zollstock an.','Tippe den linken Rand des Stamms an (außen an der Rinde).','Tippe den rechten Rand an.','Tippe den oberen Rand an.','Tippe den unteren Rand an.'];
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- const res=()=>{if(pts.length<4)return null;const px=dist(pts[0],pts[1]);if(px<2)return null;const cmpx=num($('pref').value)/px;const d1=dist(pts[2],pts[3])*cmpx,d2=pts.length>=6?dist(pts[4],pts[5])*cmpx:null;return{d1,d2}};
+ const res=()=>{if(pts.length<4)return null;const px=dist(pts[0],pts[1]);if(px<2||!(num($('pref').value)>0))return null;const cmpx=num($('pref').value)/px;const d1=dist(pts[2],pts[3])*cmpx,d2=pts.length>=6?dist(pts[4],pts[5])*cmpx:d1;return{d1,d2}};
+ const need=()=>{if(!img){$('pmsg').textContent='Bitte zuerst ein Foto wählen.';return null}const r=res();if(!r){$('pmsg').textContent=pts.length<4?`Es fehlen noch Punkte: ${steps[pts.length]}`:'Bitte den Abstand der Zollstock-Punkte in cm eintragen.';return null}if(r.d1<5||r.d1>300){$('pmsg').textContent=`Das Ergebnis (${f1(r.d1)} cm) passt nicht. Bitte Punkte neu setzen.`;return null}return r};
+ const took=t=>{$('pmsg').textContent=t;const b=$('dz');if(b&&b.scrollIntoView)setTimeout(()=>b.scrollIntoView({behavior:'smooth',block:'center'}),600)};
  function paint(){if(!img)return;cv.width=img.naturalWidth;cv.height=img.naturalHeight;ctx.drawImage(img,0,0);const u=Math.max(cv.width,cv.height)/300;
   const cols=['#2f6fd6','#2f6fd6','#ff5a1f','#ff5a1f','#ffd400','#ffd400'];
   pts.forEach((p,i)=>{ctx.fillStyle=cols[i];ctx.strokeStyle='#000';ctx.lineWidth=u*.6;ctx.beginPath();ctx.arc(p.x,p.y,u*2.2,0,7);ctx.fill();ctx.stroke()});
   for(let i=0;i+1<pts.length;i+=2){ctx.strokeStyle=cols[i];ctx.lineWidth=u*1.2;ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[i+1].x,pts[i+1].y);ctx.stroke()}
   const r=res();let m=pts.length<6?steps[pts.length]:'Fertig.';
   if(r)m=`Durchmesser waagerecht ${f1(r.d1)} cm`+(r.d2?`, senkrecht ${f1(r.d2)} cm`:'')+'. '+(pts.length<6?steps[pts.length]:'Übernehmen oder Punkte neu setzen.');
-  $('pmsg').textContent=m;$('pzopf').disabled=$('pfuss').disabled=!(r&&r.d2)}
+  $('pmsg').textContent=m}
  cv.addEventListener('click',e=>{if(!img||pts.length>=6)return;const b=cv.getBoundingClientRect();pts.push({x:(e.clientX-b.left)*cv.width/b.width,y:(e.clientY-b.top)*cv.height/b.height});paint()});
  $('pfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{img=im;pts=[];paint()};im.onerror=()=>{$('pmsg').textContent='Das Foto konnte nicht geladen werden.'};im.src=u};
  $('pref').oninput=()=>paint();
@@ -690,8 +693,8 @@ $('bimp').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileR
  $('photo').onclick=()=>{$('photosec').hidden=false;$('photosec').scrollIntoView({behavior:'smooth'})};
  $('pclose').onclick=()=>{$('photosec').hidden=true};
  const r05=x=>Math.round(x*2)/2;
- $('pzopf').onclick=()=>{const r=res();if(!r||!r.d2)return;const a=Math.max(r.d1,r.d2),b=Math.min(r.d1,r.d2);const lg=LG();lg.dz=r05(a);lg.dz2=a-b>=1?r05(b):0;save();fill();run();$('pmsg').textContent=`Zopf übernommen: ${mm(lg.dz)} cm`+(lg.dz2?` × ${mm(lg.dz2)} cm (oval)`:'')+'.'};
- $('pfuss').onclick=()=>{const r=res();if(!r||!r.d2)return;const lg=LG();lg.df=r05((r.d1+r.d2)/2);save();fill();run();$('pmsg').textContent=`Fuß übernommen: ${mm(lg.df)} cm (Mittel aus beiden Richtungen).`};
+ $('pzopf').onclick=()=>{const r=need();if(!r)return;const a=Math.max(r.d1,r.d2),b=Math.min(r.d1,r.d2);const lg=LG();lg.mat='round';lg.dz=r05(a);lg.dz2=a-b>=1?r05(b):0;save();fill();run();took(`Zopf übernommen: ${mm(lg.dz)} cm`+(lg.dz2?` × ${mm(lg.dz2)} cm (oval)`:'')+'. Steht jetzt oben bei Zopfdurchmesser.')};
+ $('pfuss').onclick=()=>{const r=need();if(!r)return;const lg=LG();lg.mat='round';lg.df=r05((r.d1+r.d2)/2);save();fill();run();took(`Fuß übernommen: ${mm(lg.df)} cm (Mittel aus beiden Richtungen). Steht jetzt oben bei Fußdurchmesser.`)};
 }
 fill();run();
 }
