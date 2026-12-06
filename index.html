@@ -204,7 +204,7 @@ p.u.w{grid-column:1/-1;margin:0}
 <div class="acts"><button id="sprev">Zurück</button><button class="pri" id="snext">Erledigt, weiter</button></div>
 </div>
 <div>
-<div class="scroll"><table id="plt"><thead><tr><th class="n">Nr.</th><th>Schritt</th><th class="n">Höhe mm</th><th>Ergebnis</th><th>Erledigt</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="plt"><thead><tr><th class="n">Nr.</th><th>Schritt</th><th class="n">Höhe / Unterlage mm</th><th>Ergebnis</th><th>Erledigt</th></tr></thead><tbody></tbody></table></div>
 <div class="acts"><button id="print">Drucken / PDF</button><button id="copy">Schnittplan kopieren</button><button id="preset">Haken zurücksetzen</button><span class="toast" id="toast"></span></div>
 </div>
 </div>
@@ -245,7 +245,7 @@ p.u.w{grid-column:1/-1;margin:0}
 <ul class="note">
 <li>Die Hauptware wird mit dem Zopfdurchmesser ohne Rinde über die volle Länge gerechnet. Kurzware nutzt das dickere Stammende: Sie liegt über der obersten Lage, und das Sägeblatt schneidet sie nur am Stammfuß. Gerechnet wird mit einem gleichmäßig dicker werdenden Stamm.</li>
 <li>Stammvolumen nach Mittendurchmesser ohne Rinde: (Zopf + Fuß) / 2.</li>
-<li>Der Stamm gilt als gerade, mit dem Kern in der Mitte, ohne Krümmung und Fehler. Die Höhen gelten für einen Stamm, der mit dem Fußende aufliegt und mit waagerechtem Kern ausgerichtet ist (Zopfende unterlegt).</li>
+<li>Der Stamm gilt als gerade, mit dem Kern in der Mitte, ohne Krümmung und Fehler. Die Höhen gelten für einen Stamm, der mit dem Fußende auf der Rinde aufliegt. Das Zopfende ist so unterlegt, dass die Stammmitte waagerecht liegt. Die Unterlage ist die halbe Differenz der Durchmesser (mit Rinde), auf Zwischenstützen anteilig.</li>
 <li>Die Schwundzugaben sind Richtwerte für den Schwund vom frischen Holz bis zur gewählten Trocknung. Fichte, Tanne, Kiefer, Lärche und Douglasie 3 %, Ahorn und Pappel 3,5 %, Eiche und Esche 4 %, Buche 5 %. Bei technischer Trocknung wird das 1,4-fache gerechnet.</li>
 <li>Hubbereich und Fuge der Lumag BSW 76 E (50 bis 620 mm, 2,4 mm) sind voreingestellt und unter „Säge“ änderbar.</li>
 <li>Muss-Maße werden über die Stammliste der Reihe nach verteilt: Was ein Stamm schon liefert, braucht der nächste nicht mehr.</li>
@@ -407,16 +407,22 @@ function seqFor(layers,top,base,bottom,stopAt,k,part){
  if(stopAt!=null&&s>stopAt+.2)out.push({c:stopAt,base,txt:'Prismenfläche anschneiden'});
  return out}
 function buildSeq(){
- const b=R.best,r=R.r,rF=R.rF,k=R.k,out=[];
+ const b=R.best,r=R.r,rF=R.rF,k=R.k,out=[],lg=R.lg;
+ const rO=R.rect?0:Math.max(lg.dz,lg.df)*5; // Mitte über Auflage, Stamm liegt auf der Rinde am Fuß
+ const shim={shim:1,d:R.rect?0:Math.max(0,(lg.df-lg.dz)*5)};
  if(R.rect){out.push({txt:b.type==='turn'?'Werkstück um 90° drehen und auflegen':'Werkstück flach auflegen',st:1});out.push(...seqFor(b.main,b.H/2,b.H/2,-b.H/2,null,k,'m'))}
- else if(b.type==='live'){out.push({txt:rF>r+1?'Stamm auflegen, Zopfende unterlegen bis der Kern waagerecht liegt':'Stamm auflegen, Kern waagerecht ausrichten',st:1});out.push(...seqFor(b.main,rF,rF,-rF,null,k,'m'))}
+ else if(b.type==='live'){out.push({txt:'Stamm auflegen, dickes Ende (Fuß) liegt direkt auf',st:1},{...shim});out.push(...seqFor(b.main,rF,rO,-rF,null,k,'m'))}
  else{const h=b.cw/2;
-  out.push({txt:'Seite 1: Stamm auflegen, Kern waagerecht',st:1});out.push(...seqFor(b.side,rF,rF,-rF,h,k,'s1'));
-  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1});out.push(...seqFor(b.side,rF,h,-h,h,k,'s2'));
-  out.push({txt:`Prisma ${mm(b.cw)} mm: um 90° drehen, auftrennen`,st:1});const m=seqFor(b.main,rF,rF,-rF,null,k,'m');m.forEach(x=>x.cant=1);out.push(...m)}
+  out.push({txt:'Seite 1: Stamm auflegen, dickes Ende (Fuß) liegt direkt auf',st:1},{...shim});out.push(...seqFor(b.side,rF,rO,-rF,h,k,'s1'));
+  out.push({txt:'Seite 2: um 180° drehen, gesägte Fläche nach unten',st:1},{shim:1,d:0,flat:1});out.push(...seqFor(b.side,rF,h,-h,h,k,'s2'));
+  out.push({txt:`Prisma ${mm(b.cw)} mm: um 90° drehen, auftrennen`,st:1},{...shim});const m=seqFor(b.main,rF,rO,-rF,null,k,'m');m.forEach(x=>x.cant=1);out.push(...m)}
  out.forEach(x=>{if(x.c!=null){x.bed=x.c+x.base;x.bad=x.bed<S.hmin-.01||x.bed>S.hmax+.01}});
  return out}
-
+function shimDet(d,flat){const L=R.L;
+ if(flat)return'Alle Unterlagen entfernen. Die gesägte Fläche liegt flach und ist schon parallel zur Stammmitte.';
+ if(d<1)return'Kein Unterfüttern nötig: Zopf und Fuß sind gleich dick, die Stammmitte liegt von selbst waagerecht.';
+ const pts=[];for(let x=1;x<L-.05;x+=1)pts.push(`${lm(x)} m vom Fuß: ${mm(Math.round(d*x/L))} mm`);
+ return`Zopfende ${mm(Math.round(d))} mm hoch unterlegen (Keil oder Brettchen unter die Auflage am Zopf), damit die Stammmitte waagerecht liegt.`+(pts.length?` Stützt du dazwischen ab, dort unterlegen: ${pts.join(', ')}.`:'')+' Danach mit der Wasserwaage an beiden Stirnseiten prüfen: Kern gleich hoch über der Auflage.'}
 /* ---- Fortschritt, Lager ---- */
 let cur=0,done=new Set(),manual=new Set(),booked=new Set(),sig='',noEdge=new Set();
 let PG={};try{PG=JSON.parse(localStorage.getItem('saegeplan2'))||{}}catch(e){}
@@ -531,6 +537,7 @@ function buildPlan(seq){
  const P=[];let n=0;const fl=[];
  seq.forEach(x=>{
   if(x.st){P.push({kind:'turn',txt:x.txt});return}
+  if(x.shim){P.push({kind:'shim',txt:x.flat?'Unterlagen entfernen':x.d<1?'Ausrichten, kein Unterfüttern':'Zopfende unterfüttern',big:x.flat||x.d<1?null:Math.round(x.d),det:shimDet(x.d,x.flat),res:x.flat?'Liegt plan auf':'Stammmitte waagerecht'});return}
   const th=x.l?mm(x.l.t):'';const sh=x.l&&x.l.short?`, Kurzstück ca. ${lm(x.l.short)} m am Stammfuß`:'';
   if(x.info){n++;x.n=n;fl.push(x);P.push({kind:'rest',key:x.key,txt:`Lage ${n} bleibt liegen, kein Schnitt`,res:`Lage ${n}, ${th} mm dick${sh}`});return}
   if(x.l){n++;x.n=n;fl.push(x);P.push({kind:'cut',key:x.key,x,txt:x.l.short?`Kurzware: Lage ${n} absägen (Blatt schneidet nur am dicken Ende)`:`Lage ${n} absägen`,res:`Lage ${n}, ${th} mm dick${sh}`});return}
@@ -554,11 +561,11 @@ function refresh(){if(!R||!R.plan)return;book();keep();renderPlan();draw();rende
 function renderPlan(){
  const P=R.plan;
  $('plt').tBodies[0].innerHTML=P.map((q,i)=>q.kind==='turn'?`<tr class="ph" data-i="${i}"><td></td><td colspan="4">${esc(q.txt)}</td></tr>`:
-  `<tr data-i="${i}" class="${i===cur?'cur':''}${done.has(i)?' done':''}${q.x&&q.x.bad?' bad':''}"><td class="n">${q.nr}</td><td>${esc(q.txt)}${q.det?`<div class="det">${esc(q.det)}</div>`:''}</td><td class="n">${q.x?hTxt(q.x):''}</td><td>${esc(q.res)}</td><td><input type="checkbox" id="ck${i}" ${done.has(i)?'checked':''} aria-label="Schritt ${q.nr} erledigt"></td></tr>`).join('');
+  `<tr data-i="${i}" class="${i===cur?'cur':''}${done.has(i)?' done':''}${q.x&&q.x.bad?' bad':''}"><td class="n">${q.nr}</td><td>${esc(q.txt)}${q.det?`<div class="det">${esc(q.det)}</div>`:''}</td><td class="n">${q.x?hTxt(q.x):q.big?'↑ '+mm(q.big):''}</td><td>${esc(q.res)}</td><td><input type="checkbox" id="ck${i}" ${done.has(i)?'checked':''} aria-label="Schritt ${q.nr} erledigt"></td></tr>`).join('');
  const q=P[cur];if(!q)return;const tot=P.filter(z=>z.kind!=='turn').length;
  let ph='';for(let i=cur;i>=0;i--)if(P[i].kind==='turn'){ph=P[i].txt;break}
  $('sn').textContent=`Schritt ${q.nr} von ${tot} · ${ph}`;$('sa').textContent=q.txt;
- $('sh').innerHTML=q.x?`${esc(hTxt(q.x))}<small>mm${S.href==='mid'?' ab Mitte':' Blatthöhe'}</small>`:'';
+ $('sh').innerHTML=q.x?`${esc(hTxt(q.x))}<small>mm${S.href==='mid'?' ab Mitte':' Blatthöhe'}</small>`:q.big?`↑ ${mm(q.big)}<small>mm unterlegen</small>`:'';
  $('sd').textContent=(q.det||'')+(q.x&&q.x.bad?' Achtung: außerhalb des Hubbereichs.':'');
  $('sr').textContent='Ergebnis: '+q.res;
  $('sprev').disabled=P.findIndex(z=>z.kind!=='turn')>=cur}
